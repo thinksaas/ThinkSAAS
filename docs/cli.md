@@ -85,6 +85,16 @@ php bin/ts db:status --json
 
 该命令只读取 `data/config.inc.php` 和建立只读连接，不打印数据库密码，不执行 SQL。
 
+## 数据库迁移
+
+```bash
+php bin/ts db:migrate status
+php bin/ts db:migrate up
+php bin/ts db:migrate rollback --target=20261218_9999
+```
+
+迁移文件位于 `migrations/`，需要包含 `-- @up` 和 `-- @down` 分段。生产迁移前必须备份数据库。
+
 ## 测试
 
 ```bash

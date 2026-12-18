@@ -2105,6 +2105,25 @@ function tsUrlCheck($parameter) {
 
 }
 
+/**
+ * 判断用户组是否允许访问指定路由。
+ * 未配置路由键时保持原有行为，默认允许。
+ * 配置为 0 时拒绝，配置为 1 或其他非空值时允许。
+ */
+function tsPermissionAllowed($permissions, $ugid, $routeKey)
+{
+    if (!is_array($permissions) || !is_array(isset($permissions[$ugid]) ? $permissions[$ugid] : null)) {
+        return true;
+    }
+
+    $permission = isset($permissions[$ugid][$routeKey]) ? $permissions[$ugid][$routeKey] : null;
+    if ($permission === null || $permission === '') {
+        return true;
+    }
+
+    return intval($permission) !== 0;
+}
+
 function ludou_width_height($content) {
 	$images = array();
 	preg_match_all('/<img (.*?)\/>/', $content, $images);
@@ -2808,7 +2827,7 @@ function getUniappPage($ptable,$pid){
  * @param [type] $number
  * @param integer $min
  * @param integer $default_number
- * @return void
+ * @return int
  */
 function tsIntval($number,$min=0,$default_number=0){
 	#判断是否空变量
@@ -2902,8 +2921,33 @@ function getPostPrice($province){
  * 替代trim
  *
  * @param [type] $text
- * @return void
+ * @return string
  */
 function tsTrim($text){
 	return trim((string) $text);
+}
+
+/**
+ * 获取当前 Session 的 CSRF Token。
+ */
+function tsCsrfToken()
+{
+	if (!isset($_SESSION['token']) || $_SESSION['token'] === '') {
+		$_SESSION['token'] = sha1(uniqid(mt_rand(), true));
+	}
+	return $_SESSION['token'];
+}
+
+/**
+ * 验证 CSRF Token，失败时返回 false。
+ */
+function tsCsrfValidate($token)
+{
+	if (!isset($_SESSION['token']) || $_SESSION['token'] === '') {
+		return false;
+	}
+	if (!is_string($token) || $token === '') {
+		return false;
+	}
+	return hash_equals((string) $_SESSION['token'], (string) $token);
 }

@@ -14,6 +14,9 @@
 - [测试规范](testing.md)
 - [部署与运维规范](deployment.md)
 - [编码规范与故障排查](coding-and-troubleshooting.md)
+- [API 规范](api.md)
+- [数据模型](data-model.md)
+- [权限矩阵](permissions.md)
 
 ## 文档适用范围
 

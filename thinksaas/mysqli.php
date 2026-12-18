@@ -206,6 +206,27 @@ class MySql {
 	function affected_rows() {
         return mysqli_affected_rows($this->conn);
 	}
+
+    /**
+     * 开始数据库事务。
+     */
+    function beginTransaction() {
+        return mysqli_begin_transaction($this->conn);
+    }
+
+    /**
+     * 提交数据库事务。
+     */
+    function commit() {
+        return mysqli_commit($this->conn);
+    }
+
+    /**
+     * 回滚数据库事务。
+     */
+    function rollback() {
+        return mysqli_rollback($this->conn);
+    }
 	/**
 	 * 获取数据库版本信息
 	 */

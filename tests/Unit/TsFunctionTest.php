@@ -66,4 +66,19 @@ final class TsFunctionTest extends TestCase
 
         $this->assertSame('ok', $GLOBALS['hook_value']);
     }
+
+    public function testPermissionHelperUsesExplicitDenyAndDefaultsToAllow(): void
+    {
+        $permissions = array(
+            3 => array(
+                'topic_add' => 0,
+                'topic_show' => 1,
+            ),
+        );
+
+        $this->assertFalse(tsPermissionAllowed($permissions, 3, 'topic_add'));
+        $this->assertTrue(tsPermissionAllowed($permissions, 3, 'topic_show'));
+        $this->assertTrue(tsPermissionAllowed($permissions, 3, 'topic_unknown'));
+        $this->assertTrue(tsPermissionAllowed($permissions, 4, 'topic_add'));
+    }
 }

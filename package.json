@@ -1,0 +1,30 @@
+{
+  "name": "thinksaas_github_2027",
+  "version": "1.0.0",
+  "description": "[![ThinkSAAS CI](https://github.com/thinksaas/ThinkSAAS/actions/workflows/ci.yml/badge.svg)](https://github.com/thinksaas/ThinkSAAS/actions/workflows/ci.yml)",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "npm run test:e2e",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thinksaas/ThinkSAAS.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/thinksaas/ThinkSAAS/issues"
+  },
+  "homepage": "https://github.com/thinksaas/ThinkSAAS#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

@@ -89,6 +89,91 @@ vendor/bin/phpunit --configuration phpunit.xml
 
 测试不得连接生产数据库，也不得修改生产上传目录和配置。数据库集成测试应使用独立测试数据库并由迁移脚本初始化。
 
+## 数据库集成测试
+
+数据库集成测试位于 `tests/Integration/`，需要使用独立测试库：
+
+```text
+THINKSAAS_TEST_DB_HOST
+THINKSAAS_TEST_DB_PORT
+THINKSAAS_TEST_DB_USER
+THINKSAAS_TEST_DB_PASSWORD
+THINKSAAS_TEST_DB_NAME
+THINKSAAS_TEST_DB_PREFIX
+```
+
+本地没有配置测试库时，集成测试会明确跳过，不会读取生产 `data/config.inc.php`。
+
+CI 会启动独立的 MySQL 8.0 容器，并通过上述环境变量运行相同测试。
+
+## 核心业务集成测试
+
+`CoreBusinessIntegrationTest` 使用独立数据库验证：
+
+- 用户账号和资料状态
+- 用户积分增加和扣减
+- 话题发布后的用户统计更新
+- 评论发布后的话题统计更新
+- 权限路由的明确拒绝和默认允许
+
+这些测试只操作测试前缀表，不读取生产数据库配置。完整站点请求、支付和插件扩展仍需要后续 HTTP 功能测试。
+
+## 平台质量门禁
+
+CI 应同时执行：
+
+- Composer 配置校验
+- PHP 语法检查
+- PHPUnit 单元测试
+- 独立数据库集成测试
+- 安装 SQL 表结构验证
+- 核心权限、缓存、插件和内容安全测试
+
+数据库集成测试仅在设置测试库环境变量时执行；CI 中使用独立 MySQL 容量，不得读取生产配置。
+
+## HTTP 功能测试
+
+`tests/Feature/HttpSmokeTest.php` 使用 PHP 内置服务器和独立测试数据库验证：
+
+- 首页可返回 HTTP 响应
+- 未知 APP 不会进入空白或异常页面
+- 测试数据库配置不会保留在工作区
+- 测试结束后恢复或删除原 `data/config.inc.php`
+
+该文件还应覆盖登录页可访问性和缺少账号密码时的拒绝响应。
+
+## 安全测试
+
+安全测试位于 `tests/Unit/SecurityTest.php`，至少覆盖：
+
+- 权限拒绝优先级
+- 未配置路由键的默认行为
+- 标题 HTML 转义
+- URL 参数非白名单字符
+- 负数或非数字输入
+- 密码、盐和自动登录令牌不得进入公开返回值
+- APP 和插件名称拒绝路径穿越
+
+安全测试是回归门禁，不替代 Web 安全扫描和人工代码审查。
+
+## Playwright 浏览器测试
+
+浏览器测试位于 `tests/e2e/`。
+
+```bash
+npm install
+npm run test:e2e:install
+npm run test:e2e
+```
+
+需要设置：
+
+```text
+THINKSAAS_E2E_URL=http://127.0.0.1:18081
+```
+
+CI 应先准备独立数据库和测试配置，再启动 PHP 内置服务器，然后运行 Playwright。
+
 ## GitHub Actions CI
 
 项目的 [CI 配置](../.github/workflows/ci.yml) 会在以下情况自动执行：

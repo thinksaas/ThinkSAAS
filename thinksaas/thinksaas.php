@@ -159,11 +159,11 @@ if (is_file('data/' . $TS_URL['app'] . '_options.php')) {
 
 //加密用户操作
 if (!isset($_SESSION['token'])) {
-    $_SESSION['token'] = sha1(uniqid(mt_rand(), TRUE));
+    tsCsrfToken();
 }
 
 if ($_REQUEST['token'] && $TS_SITE['istoken']) {
-    if (tsFilter($_REQUEST['token']) != $_SESSION['token']) {
+    if (!tsCsrfValidate($_REQUEST['token'])) {
         tsNotice('非法操作！');
     }
 }
@@ -186,10 +186,8 @@ $TS_APP['permissions'] = fileRead('data/' . $TS_URL['app'] . '_permissions.php')
 if ($TS_APP['permissions'] == '') $TS_APP['permissions'] = $tsMySqlCache -> get($TS_URL['app'] . '_permissions');
 $common_ugid = tsIntval($TS_USER['ugid'],0,4);//默认4为游客
 if($TS_APP['permissions']){
-    if($TS_APP['permissions'][$common_ugid]){
-        if($TS_APP['permissions'][$common_ugid][$route_key]!=null && $TS_APP['permissions'][$common_ugid][$route_key]==0){
-            tsNotice('权限不够！不允许访问！');
-        }
+    if(!tsPermissionAllowed($TS_APP['permissions'],$common_ugid,$route_key)){
+        tsNotice('权限不够！不允许访问！');
     }
 }
 

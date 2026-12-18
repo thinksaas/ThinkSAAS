@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<ruleset name="ThinkSAAS">
+    <description>ThinkSAAS incremental code quality checks</description>
+    <file>bin</file>
+    <file>tests</file>
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <rule ref="PSR12">
+        <exclude name="PSR12.Files.FileHeader.SpacingAfterBlock"/>
+        <exclude name="Generic.Files.LineEndings"/>
+        <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
+        <exclude name="PSR1.Methods.CamelCapsMethodName"/>
+        <exclude name="PSR1.Files.SideEffects"/>
+        <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses"/>
+        <exclude name="Generic.NamingConventions.UpperCaseConstantName"/>
+        <exclude name="Squiz.Classes.ValidClassName"/>
+    </rule>
+</ruleset>

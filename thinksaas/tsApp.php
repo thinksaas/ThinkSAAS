@@ -16,6 +16,65 @@ class tsApp {
 	}
 
     /**
+     * 开始事务。数据库驱动未实现事务时返回 false。
+     */
+    public function beginTransaction() {
+        if (method_exists($this->db, 'beginTransaction')) {
+            return $this->db->beginTransaction();
+        }
+        if (method_exists($this->db, 'begin_transaction')) {
+            return $this->db->begin_transaction();
+        }
+        return false;
+    }
+
+    /**
+     * 提交事务。
+     */
+    public function commit() {
+        if (method_exists($this->db, 'commit')) {
+            return $this->db->commit();
+        }
+        return false;
+    }
+
+    /**
+     * 回滚事务。
+     */
+    public function rollback() {
+        if (method_exists($this->db, 'rollback')) {
+            return $this->db->rollback();
+        }
+        return false;
+    }
+
+    /**
+     * 在事务中执行回调，异常时回滚并继续抛出原异常。
+     */
+    public function runTransaction($callback)
+    {
+        if (!is_callable($callback)) {
+            throw new InvalidArgumentException('Transaction callback must be callable.');
+        }
+
+        if (!$this->beginTransaction()) {
+            return call_user_func($callback);
+        }
+
+        try {
+            $result = call_user_func($callback);
+            if (!$this->commit()) {
+                $this->rollback();
+                throw new RuntimeException('Transaction commit failed.');
+            }
+            return $result;
+        } catch (Throwable $error) {
+            $this->rollback();
+            throw $error;
+        }
+    }
+
+    /**
      * 在数据表中新增一行数据
      * @table 字符，数据表
      * @param row 数组形式，数组的键是数据表中的字段名，键对应的值是需要新增的数据。

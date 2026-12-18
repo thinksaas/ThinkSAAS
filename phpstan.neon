@@ -1,0 +1,10 @@
+parameters:
+  level: 3
+  paths:
+    - bin
+    - tests
+  bootstrapFiles:
+    - tests/bootstrap.php
+  excludePaths:
+    - vendor
+  reportUnmatchedIgnoredErrors: false

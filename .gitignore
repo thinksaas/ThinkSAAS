@@ -12,3 +12,6 @@ upgrade.sql
 upgrade.txt
 auto_install.json
 nginx.htaccess
+/node_modules/
+/test-results/
+/playwright-report/

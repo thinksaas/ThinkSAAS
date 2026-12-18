@@ -12,6 +12,22 @@ jobs:
     name: PHP ${{ matrix.php-version }}
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: thinksaas_test
+          MYSQL_USER: thinksaas_test
+          MYSQL_PASSWORD: thinksaas_test
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     strategy:
       fail-fast: false
       matrix:
@@ -35,8 +51,99 @@ jobs:
       - name: Validate Composer configuration
         run: composer validate --no-check-publish
 
+      - name: PHP syntax check
+        run: |
+          find app thinksaas plugins bin tests -type f -name "*.php" -print0 | xargs -0 -n1 php -l
+          php -l bin/ts
+
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Static analysis
+        run: composer analyse
+
+      - name: Code style
+        run: composer style
+
+      - name: Dependency audit
+        run: composer security-audit
+
       - name: Run PHPUnit
         run: composer test
+        env:
+          THINKSAAS_TEST_DB_HOST: 127.0.0.1
+          THINKSAAS_TEST_DB_PORT: 3306
+          THINKSAAS_TEST_DB_USER: thinksaas_test
+          THINKSAAS_TEST_DB_PASSWORD: thinksaas_test
+          THINKSAAS_TEST_DB_NAME: thinksaas_test
+          THINKSAAS_TEST_DB_PREFIX: ts_test_
+
+  e2e:
+    name: Playwright browser smoke
+    runs-on: ubuntu-latest
+    needs: test
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: thinksaas_test
+          MYSQL_USER: thinksaas_test
+          MYSQL_PASSWORD: thinksaas_test
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mbstring, mysqli, gd, curl, zip
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Prepare E2E database
+        run: php tests/e2e/setup.php
+        env:
+          THINKSAAS_TEST_DB_HOST: 127.0.0.1
+          THINKSAAS_TEST_DB_PORT: 3306
+          THINKSAAS_TEST_DB_USER: thinksaas_test
+          THINKSAAS_TEST_DB_PASSWORD: thinksaas_test
+          THINKSAAS_TEST_DB_NAME: thinksaas_test
+          THINKSAAS_TEST_DB_PREFIX: ts_test_
+
+      - name: Start PHP server
+        run: |
+          php -S 127.0.0.1:18081 -t . >/tmp/thinksaas-e2e.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:18081/index.php?app=home >/dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/thinksaas-e2e.log
+          exit 1
+
+      - name: Run Playwright
+        run: npm run test:e2e
+        env:
+          THINKSAAS_E2E_URL: http://127.0.0.1:18081

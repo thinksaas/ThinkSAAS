@@ -158,6 +158,8 @@ ThinkSAAS 极客命令行工具
   plugin:create <name> [--json] 创建公共插件骨架
   route:list [--json]          列出 APP 与 Action 路由文件
   db:status [--json]           检查数据库连接状态
+  db:migrate [status|up|rollback] [--target=version] [--json]
+                               查看或执行数据库迁移
   test [--json]                运行 PHPUnit
   serve [--host=127.0.0.1] [--port=8080]
                                启动 PHP 内置开发服务器
@@ -169,7 +171,7 @@ TEXT;
                 'commands' => array(
                     'help', 'version', 'doctor', 'cache:clear', 'template:compile',
                     'app:list', 'app:create', 'plugin:list', 'plugin:create',
-                    'route:list', 'db:status', 'test', 'serve',
+                    'route:list', 'db:status', 'db:migrate', 'test', 'serve',
                 ),
             ));
         } else {
@@ -441,6 +443,62 @@ TEXT;
             foreach ($routes as $route) {
                 tsCliOut($route);
             }
+        }
+        break;
+
+    case 'db:migrate':
+        $config = tsCliReadConfig($root);
+        if (!$config) {
+            tsCliFail('数据库配置不存在：data/config.inc.php', $jsonMode);
+        }
+
+        require_once $root . '/thinksaas/mysqli.php';
+        require_once $root . '/thinksaas/tsMigrator.php';
+
+        $db = new MySql($config);
+        $prefix = isset($config['pre']) ? $config['pre'] : 'ts_';
+        $migrator = new tsMigrator($db, $prefix, $root . '/migrations');
+        $action = isset($arguments[0]) ? strtolower($arguments[0]) : 'status';
+        $target = tsCliOption($arguments, '--target');
+
+        try {
+            if ($action === 'status') {
+                $status = $migrator->status();
+                if ($jsonMode) {
+                    tsCliJson(1, 'Migration status', array('migrations' => $status));
+                } else {
+                    foreach ($status as $migration) {
+                        tsCliOut(
+                            str_pad($migration['version'], 32) .
+                            ($migration['applied'] ? 'applied' : 'pending')
+                        );
+                    }
+                    if (!$status) {
+                        tsCliOut('No migrations found.');
+                    }
+                }
+            } elseif ($action === 'up') {
+                $executed = $migrator->migrate($target);
+                if ($jsonMode) {
+                    tsCliJson(1, 'Migrations applied', array('versions' => $executed));
+                } else {
+                    tsCliOut(count($executed) ? 'Applied: ' . implode(', ', $executed) : 'No pending migrations.');
+                }
+            } elseif ($action === 'rollback') {
+                if ($target === null) {
+                    tsCliFail('rollback 需要 --target=版本', $jsonMode);
+                }
+                $rolledBack = $migrator->rollback($target);
+                if ($jsonMode) {
+                    tsCliJson(1, 'Migrations rolled back', array('versions' => $rolledBack));
+                } else {
+                    tsCliOut(count($rolledBack) ? 'Rolled back: ' . implode(', ', $rolledBack) : 'No migrations rolled back.');
+                }
+            } else {
+                tsCliFail('不支持的迁移操作：' . $action, $jsonMode);
+            }
+        } catch (Throwable $error) {
+            tsCliFail($error->getMessage(), $jsonMode);
         }
         break;
 

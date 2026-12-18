@@ -49,7 +49,7 @@
                   <div class="form-group">
 
                       <input type="hidden" name="jump" value="{$jump}" />
-                      <input type="hidden" name="token" value="{$_SESSION['token']}" />
+                      <input type="hidden" name="token" value="{tsCsrfToken()}" />
                       <button id="comm-submit" type="submit" class="btn btn-fat btn-success btn-lg btn-block">登录</button>
 
 

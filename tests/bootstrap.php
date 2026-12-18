@@ -10,3 +10,13 @@ define('THINKPLUGIN', THINKROOT . '/plugins');
 require THINKROOT . '/vendor/autoload.php';
 require THINKROOT . '/thinksaas/tsFunction.php';
 require THINKROOT . '/thinksaas/tsApp.php';
+require THINKROOT . '/thinksaas/tsTemplate.php';
+require THINKROOT . '/thinksaas/tsMigrator.php';
+require THINKROOT . '/app/user/class.user.php';
+require THINKROOT . '/app/topic/class.topic.php';
+require THINKROOT . '/app/comment/class.comment.php';
+
+$testDbPrefix = getenv('THINKSAAS_TEST_DB_PREFIX');
+if (!defined('dbprefix')) {
+    define('dbprefix', $testDbPrefix ?: 'ts_');
+}

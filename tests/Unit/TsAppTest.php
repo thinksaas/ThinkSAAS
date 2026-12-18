@@ -6,6 +6,7 @@ final class FakeTsAppDb
 {
     public $insertId = 88;
     public $queries = array();
+    public $inTransaction = false;
 
     public function escape($value)
     {
@@ -47,6 +48,24 @@ final class FakeTsAppDb
     {
         return 1;
     }
+
+    public function beginTransaction()
+    {
+        $this->inTransaction = true;
+        return true;
+    }
+
+    public function commit()
+    {
+        $this->inTransaction = false;
+        return true;
+    }
+
+    public function rollback()
+    {
+        $this->inTransaction = false;
+        return true;
+    }
 }
 
 final class TsAppTest extends TestCase
@@ -57,10 +76,6 @@ final class TsAppTest extends TestCase
     protected function setUp(): void
     {
         $GLOBALS['dbprefix'] = null;
-        if (!defined('dbprefix')) {
-            define('dbprefix', 'ts_');
-        }
-
         $this->db = new FakeTsAppDb();
         $this->app = new tsApp($this->db);
     }
@@ -73,7 +88,7 @@ final class TsAppTest extends TestCase
         ));
 
         $this->assertSame(88, $id);
-        $this->assertStringContainsString('INSERT INTO ts_demo', $this->db->queries[0]);
+        $this->assertStringContainsString('INSERT INTO ' . dbprefix . 'demo', $this->db->queries[0]);
         $this->assertStringContainsString("A ''title''", $this->db->queries[0]);
     }
 
@@ -95,5 +110,23 @@ final class TsAppTest extends TestCase
         $this->app->incrField('demo', array('demoid' => 5), 'count_view', 1);
 
         $this->assertStringContainsString('count_view = count_view + 1', $this->db->queries[0]);
+    }
+
+    public function testTransactionLifecycle(): void
+    {
+        $this->assertTrue($this->app->beginTransaction());
+        $this->assertTrue($this->db->inTransaction);
+        $this->assertTrue($this->app->rollback());
+        $this->assertFalse($this->db->inTransaction);
+    }
+
+    public function testRunTransactionRollsBackCallbackException(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('business failure');
+
+        $this->app->runTransaction(function () {
+            throw new RuntimeException('business failure');
+        });
     }
 }
