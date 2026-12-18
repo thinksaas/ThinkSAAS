@@ -1,0 +1,116 @@
+# ThinkSAAS 极客命令行工具
+
+命令行入口位于 `bin/ts`，使用项目现有 PHP 和 Composer 环境，不需要额外框架。
+
+## 基本用法
+
+```bash
+php bin/ts help
+php bin/ts version
+```
+
+在 Unix 环境完成可执行权限设置后，也可以直接运行：
+
+```bash
+./bin/ts help
+```
+
+## 环境检查
+
+```bash
+php bin/ts doctor
+php bin/ts doctor --json
+```
+
+检查 PHP 版本、MySQLi、mbstring、Composer、数据库配置和主要目录权限。
+
+## 缓存与模板
+
+```bash
+php bin/ts cache:clear
+php bin/ts template:compile
+```
+
+`cache:clear` 只清理 `cache/template/` 下的模板编译文件，不会删除 Session、上传文件或数据库缓存。
+
+## 查看模块
+
+```bash
+php bin/ts app:list
+php bin/ts plugin:list
+php bin/ts route:list
+```
+
+`route:list` 基于当前文件树列出可能的普通 Action 路径，不替代完整运行时路由解析。
+
+## 创建 APP
+
+```bash
+php bin/ts app:create demo
+```
+
+名称必须以小写字母开头，只能包含小写字母、数字和下划线。目录已存在时不会覆盖。
+
+生成的骨架包括：
+
+- `app/demo/about.php`
+- `app/demo/config.php`
+- `app/demo/class.demo.php`
+- `app/demo/action/index.php`
+- `app/demo/html/index.html`
+- `app/demo/js/`
+- `app/demo/skin/`
+
+生成后应补充数据库表、权限、模板和测试。
+
+## 创建公共插件
+
+```bash
+php bin/ts plugin:create demo
+```
+
+生成：
+
+- `plugins/pubs/demo/about.php`
+- `plugins/pubs/demo/demo.php`
+
+插件名约束与 APP 相同，已有目录不会被覆盖。
+
+## 数据库状态
+
+```bash
+php bin/ts db:status
+php bin/ts db:status --json
+```
+
+该命令只读取 `data/config.inc.php` 和建立只读连接，不打印数据库密码，不执行 SQL。
+
+## 测试
+
+```bash
+php bin/ts test
+```
+
+该命令封装 PHPUnit 配置，不会连接生产数据库。
+
+## 本地开发服务器
+
+```bash
+php bin/ts serve
+php bin/ts serve --host=127.0.0.1 --port=8080
+```
+
+默认监听 `127.0.0.1:8080`。项目不存在时仍使用 PHP 内置服务器，不用于正式生产环境。
+
+## JSON 输出
+
+支持的诊断和查询命令可以增加 `--json`：
+
+```bash
+php bin/ts doctor --json
+php bin/ts app:list --json
+php bin/ts db:status --json
+php bin/ts route:list --json
+```
+
+JSON 输出适合脚本和后续桌面工具调用。

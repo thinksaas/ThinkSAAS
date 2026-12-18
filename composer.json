@@ -18,5 +18,8 @@
   },
   "scripts": {
     "test": "phpunit --configuration phpunit.xml"
-  }
+  },
+  "bin": [
+    "bin/ts"
+  ]
 }

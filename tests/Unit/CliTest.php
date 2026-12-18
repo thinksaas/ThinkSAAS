@@ -1,0 +1,77 @@
+<?php
+
+use PHPUnit\Framework\TestCase;
+
+final class CliTest extends TestCase
+{
+    private function runCli(array $arguments)
+    {
+        $root = dirname(__DIR__, 2);
+        $command = array_merge(array(PHP_BINARY, $root . '/bin/ts'), $arguments);
+        $pipes = array();
+        $process = proc_open(
+            $command,
+            array(
+                0 => array('pipe', 'r'),
+                1 => array('pipe', 'w'),
+                2 => array('pipe', 'w'),
+            ),
+            $pipes,
+            $root
+        );
+
+        if (!is_resource($process)) {
+            $this->fail('Unable to start ThinkSAAS CLI');
+        }
+
+        fclose($pipes[0]);
+        $stdout = stream_get_contents($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $exitCode = proc_close($process);
+
+        return array(
+            'exitCode' => $exitCode,
+            'stdout' => $stdout,
+            'stderr' => $stderr,
+        );
+    }
+
+    public function testVersionCommand(): void
+    {
+        $result = $this->runCli(array('version'));
+
+        $this->assertSame(0, $result['exitCode']);
+        $this->assertStringStartsWith('ThinkSAAS ', $result['stdout']);
+        $this->assertSame('', $result['stderr']);
+    }
+
+    public function testHelpCommand(): void
+    {
+        $result = $this->runCli(array('help'));
+
+        $this->assertSame(0, $result['exitCode']);
+        $this->assertStringContainsString('ThinkSAAS 极客命令行工具', $result['stdout']);
+    }
+
+    public function testJsonHelpReturnsValidJson(): void
+    {
+        $result = $this->runCli(array('help', '--json'));
+
+        $this->assertSame(0, $result['exitCode']);
+        $data = json_decode($result['stdout'], true);
+        $this->assertIsArray($data);
+        $this->assertSame(1, $data['status']);
+        $this->assertContains('doctor', $data['data']['commands']);
+    }
+
+    public function testAppListCommand(): void
+    {
+        $result = $this->runCli(array('app:list'));
+
+        $this->assertSame(0, $result['exitCode']);
+        $this->assertStringContainsString('article', $result['stdout']);
+        $this->assertStringContainsString('topic', $result['stdout']);
+    }
+}

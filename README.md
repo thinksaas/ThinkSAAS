@@ -19,6 +19,7 @@ ThinkSAAS可以帮你快速开发和搭建与众不同的交流社区。
 - [测试规范](docs/testing.md)
 - [部署与运维规范](docs/deployment.md)
 - [编码规范与故障排查](docs/coding-and-troubleshooting.md)
+- [极客命令行工具](docs/cli.md)
 
 ## 开发环境
 

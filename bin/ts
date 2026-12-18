@@ -1,0 +1,528 @@
+#!/usr/bin/env php
+<?php
+
+define('IN_TS', true);
+define('TS_CLI', true);
+
+$root = dirname(__DIR__);
+chdir($root);
+
+require $root . '/vendor/autoload.php';
+
+$argv = $_SERVER['argv'];
+$command = isset($argv[1]) ? strtolower($argv[1]) : 'help';
+$arguments = array_slice($argv, 2);
+$jsonMode = in_array('--json', $arguments, true);
+$arguments = array_values(array_filter($arguments, function ($argument) {
+    return $argument !== '--json';
+}));
+
+function tsCliOut($message, $jsonMode = false)
+{
+    if ($jsonMode) {
+        return;
+    }
+
+    echo $message . PHP_EOL;
+}
+
+function tsCliJson($status, $message, $data = array())
+{
+    echo json_encode(array(
+        'status' => $status,
+        'message' => $message,
+        'data' => $data,
+    ), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL;
+}
+
+function tsCliFail($message, $jsonMode)
+{
+    if ($jsonMode) {
+        tsCliJson(0, $message);
+    } else {
+        fwrite(STDERR, 'Error: ' . $message . PHP_EOL);
+    }
+
+    exit(1);
+}
+
+function tsCliOption($arguments, $name)
+{
+    foreach ($arguments as $index => $argument) {
+        if ($argument === $name && isset($arguments[$index + 1])) {
+            return $arguments[$index + 1];
+        }
+
+        $prefix = $name . '=';
+        if (substr($argument, 0, strlen($prefix)) === $prefix) {
+            return substr($argument, strlen($prefix));
+        }
+    }
+
+    return null;
+}
+
+function tsCliValidName($name)
+{
+    return is_string($name) && preg_match('/^[a-z][a-z0-9_]*$/', $name) === 1;
+}
+
+function tsCliEnsureDirectory($directory)
+{
+    if (!is_dir($directory)) {
+        mkdir($directory, 0777, true);
+    }
+
+    return is_dir($directory) && is_writable($directory);
+}
+
+function tsCliWriteFile($file, $content)
+{
+    if (is_file($file)) {
+        return false;
+    }
+
+    $directory = dirname($file);
+    tsCliEnsureDirectory($directory);
+    file_put_contents($file, $content);
+    return is_file($file);
+}
+
+function tsCliRemoveDirectoryContents($directory)
+{
+    if (!is_dir($directory)) {
+        return 0;
+    }
+
+    $removed = 0;
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+
+    foreach ($iterator as $item) {
+        if ($item->isDir()) {
+            rmdir($item->getPathname());
+        } elseif (unlink($item->getPathname())) {
+            $removed++;
+        }
+    }
+
+    return $removed;
+}
+
+function tsCliReadConfig($root)
+{
+    $file = $root . '/data/config.inc.php';
+    if (!is_file($file)) {
+        return null;
+    }
+
+    $TS_DB = array();
+    include $file;
+    return isset($TS_DB) ? $TS_DB : null;
+}
+
+function tsCliVersion($root)
+{
+    $file = $root . '/upgrade/version.php';
+    if (is_file($file)) {
+        $version = include $file;
+        if (is_string($version) || is_numeric($version)) {
+            return (string) $version;
+        }
+    }
+
+    return 'unknown';
+}
+
+switch ($command) {
+    case 'help':
+    case '-h':
+    case '--help':
+        $help = <<<TEXT
+ThinkSAAS 极客命令行工具
+
+用法:
+  php bin/ts <command> [arguments]
+
+常用命令:
+  help                         显示帮助
+  version                      显示 ThinkSAAS 版本
+  doctor [--json]              检查运行环境和目录权限
+  cache:clear [--json]         清理模板编译缓存
+  template:compile [--json]    编译公共模板和 APP 模板
+  app:list [--json]            列出已安装 APP
+  app:create <name> [--json]   创建标准 APP 骨架
+  plugin:list [--json]         列出已发现插件
+  plugin:create <name> [--json] 创建公共插件骨架
+  route:list [--json]          列出 APP 与 Action 路由文件
+  db:status [--json]           检查数据库连接状态
+  test [--json]                运行 PHPUnit
+  serve [--host=127.0.0.1] [--port=8080]
+                               启动 PHP 内置开发服务器
+
+TEXT;
+
+        if ($jsonMode) {
+            tsCliJson(1, 'ThinkSAAS CLI', array(
+                'commands' => array(
+                    'help', 'version', 'doctor', 'cache:clear', 'template:compile',
+                    'app:list', 'app:create', 'plugin:list', 'plugin:create',
+                    'route:list', 'db:status', 'test', 'serve',
+                ),
+            ));
+        } else {
+            echo $help;
+        }
+        break;
+
+    case 'version':
+        $version = tsCliVersion($root);
+        if ($jsonMode) {
+            tsCliJson(1, 'ThinkSAAS version', array('version' => $version));
+        } else {
+            tsCliOut('ThinkSAAS ' . $version);
+        }
+        break;
+
+    case 'doctor':
+        $checks = array();
+        $checks['php_version'] = PHP_VERSION;
+        $checks['php_version_ok'] = PHP_VERSION_ID >= 70000;
+        $checks['mysqli'] = extension_loaded('mysqli');
+        $checks['mbstring'] = extension_loaded('mbstring');
+        $checks['composer'] = is_file($root . '/vendor/autoload.php');
+        $checks['database_config'] = is_file($root . '/data/config.inc.php');
+        $checks['data_writable'] = is_writable($root . '/data');
+        $checks['cache_writable'] = is_writable($root . '/cache');
+        $checks['upload_writable'] = is_writable($root . '/uploadfile');
+
+        $failed = array();
+        foreach (array(
+            'php_version_ok', 'mysqli', 'mbstring', 'composer',
+            'database_config', 'data_writable', 'cache_writable', 'upload_writable',
+        ) as $key) {
+            if (!$checks[$key]) {
+                $failed[] = $key;
+            }
+        }
+
+        $status = count($failed) === 0 ? 1 : 0;
+        if ($jsonMode) {
+            tsCliJson($status, count($failed) === 0 ? 'Environment ready' : 'Environment issues detected', array(
+                'checks' => $checks,
+                'failed' => $failed,
+            ));
+        } else {
+            foreach ($checks as $key => $value) {
+                $display = is_bool($value) ? ($value ? 'OK' : 'FAIL') : $value;
+                tsCliOut(str_pad($key, 22) . $display);
+            }
+        }
+
+        if (count($failed) > 0 && !$jsonMode) {
+            exit(1);
+        }
+        break;
+
+    case 'cache:clear':
+        $templateDirectory = $root . '/cache/template';
+        $removed = tsCliRemoveDirectoryContents($templateDirectory);
+
+        if ($jsonMode) {
+            tsCliJson(1, 'Template cache cleared', array(
+                'files_removed' => $removed,
+                'directory' => 'cache/template',
+            ));
+        } else {
+            tsCliOut('Cleared ' . $removed . ' template cache files.');
+        }
+        break;
+
+    case 'template:compile':
+        require_once $root . '/thinksaas/tsFunction.php';
+        require_once $root . '/thinksaas/tsTemplate.php';
+
+        $compiled = 0;
+        $template = new tsTemplate();
+
+        $compileTemplates = function ($sourceDirectory, $cacheDirectory, $prefix) use (&$compiled, $template) {
+            if (!is_dir($sourceDirectory)) {
+                return;
+            }
+
+            tsCliEnsureDirectory($cacheDirectory);
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($sourceDirectory, FilesystemIterator::SKIP_DOTS)
+            );
+
+            foreach ($iterator as $item) {
+                if (!$item->isFile() || strtolower($item->getExtension()) !== 'html') {
+                    continue;
+                }
+
+                $relative = substr($item->getPathname(), strlen($sourceDirectory) + 1);
+                $relative = str_replace(DIRECTORY_SEPARATOR, '.', $relative);
+                $relative = substr($relative, 0, -5);
+                $target = $cacheDirectory . '/' . $prefix . '.' . $relative . '.tpl.php';
+
+                tsCliEnsureDirectory(dirname($target));
+                $template->complie($item->getPathname(), $target);
+                $compiled++;
+            }
+        };
+
+        $compileTemplates($root . '/public/html', $root . '/cache/template', 'public');
+
+        foreach (glob($root . '/app/*', GLOB_ONLYDIR) as $appDirectory) {
+            $appName = basename($appDirectory);
+            $compileTemplates($appDirectory . '/html', $root . '/cache/template', $appName);
+        }
+
+        foreach (glob($root . '/plugins/*', GLOB_ONLYDIR) as $areaDirectory) {
+            foreach (glob($areaDirectory . '/*', GLOB_ONLYDIR) as $pluginDirectory) {
+                $pluginName = basename($pluginDirectory);
+                $compileTemplates(
+                    $pluginDirectory,
+                    $root . '/cache/template',
+                    $pluginName
+                );
+            }
+        }
+
+        if ($jsonMode) {
+            tsCliJson(1, 'Templates compiled', array('templates_compiled' => $compiled));
+        } else {
+            tsCliOut('Compiled ' . $compiled . ' templates.');
+        }
+        break;
+
+    case 'app:list':
+        $apps = array();
+        foreach (glob($root . '/app/*', GLOB_ONLYDIR) as $directory) {
+            $name = basename($directory);
+            $apps[] = array(
+                'name' => $name,
+                'model' => is_file($directory . '/class.' . $name . '.php'),
+                'actions' => count(glob($directory . '/action/*.php')),
+            );
+        }
+
+        if ($jsonMode) {
+            tsCliJson(1, 'APP list', array('apps' => $apps));
+        } else {
+            if (!$apps) {
+                tsCliOut('No APP found.');
+                break;
+            }
+
+            foreach ($apps as $app) {
+                tsCliOut(
+                    str_pad($app['name'], 16) .
+                    ($app['model'] ? 'model=ok ' : 'model=missing ') .
+                    'actions=' . $app['actions']
+                );
+            }
+        }
+        break;
+
+    case 'app:create':
+        $name = isset($arguments[0]) ? $arguments[0] : null;
+        if (!tsCliValidName($name)) {
+            tsCliFail('APP 名称必须以小写字母开头，只能包含小写字母、数字和下划线。', $jsonMode);
+        }
+
+        $directory = $root . '/app/' . $name;
+        if (is_dir($directory)) {
+            tsCliFail('APP 已存在：' . $name, $jsonMode);
+        }
+
+        tsCliEnsureDirectory($directory . '/action');
+        tsCliEnsureDirectory($directory . '/html');
+        tsCliEnsureDirectory($directory . '/js');
+        tsCliEnsureDirectory($directory . '/skin');
+
+        $files = array(
+            $directory . '/about.php' => "<?php\ndefined('IN_TS') or die('Access Denied.');\n\nreturn array(\n    'name' => '{$name}',\n    'version' => '1.0',\n    'desc' => '{$name} APP',\n);\n",
+            $directory . '/config.php' => "<?php\ndefined('IN_TS') or die('Access Denied.');\n\n\$skin = 'default';\n\$TS_APP['appname'] = '{$name}';\n",
+            $directory . '/class.' . $name . '.php' => "<?php\ndefined('IN_TS') or die('Access Denied.');\n\nclass {$name} extends tsApp\n{\n    public function __construct(\$db)\n    {\n        \$tsAppDb = array();\n        include 'app/{$name}/config.php';\n\n        if (\$tsAppDb) {\n            \$db = new MySql(\$tsAppDb);\n        }\n\n        parent::__construct(\$db);\n    }\n}\n",
+            $directory . '/action/index.php' => "<?php\ndefined('IN_TS') or die('Access Denied.');\n\n\$title = '{$name}';\ninclude template('index');\n",
+            $directory . '/html/index.html' => "<div class=\"container py-4\"><h1>{$name}</h1></div>\n",
+        );
+
+        foreach ($files as $file => $content) {
+            tsCliWriteFile($file, $content);
+        }
+
+        if ($jsonMode) {
+            tsCliJson(1, 'APP created', array('name' => $name, 'directory' => 'app/' . $name));
+        } else {
+            tsCliOut('Created APP: app/' . $name);
+        }
+        break;
+
+    case 'plugin:list':
+        $plugins = array();
+        foreach (glob($root . '/plugins/*', GLOB_ONLYDIR) as $areaDirectory) {
+            $area = basename($areaDirectory);
+            foreach (glob($areaDirectory . '/*', GLOB_ONLYDIR) as $pluginDirectory) {
+                $name = basename($pluginDirectory);
+                $plugins[] = array(
+                    'area' => $area,
+                    'name' => $name,
+                    'entry' => is_file($pluginDirectory . '/' . $name . '.php'),
+                    'info' => is_file($pluginDirectory . '/about.php'),
+                );
+            }
+        }
+
+        if ($jsonMode) {
+            tsCliJson(1, 'Plugin list', array('plugins' => $plugins));
+        } else {
+            foreach ($plugins as $plugin) {
+                tsCliOut(str_pad($plugin['area'] . '/' . $plugin['name'], 32) . 'entry=' . ($plugin['entry'] ? 'ok' : 'missing'));
+            }
+        }
+        break;
+
+    case 'plugin:create':
+        $name = isset($arguments[0]) ? $arguments[0] : null;
+        if (!tsCliValidName($name)) {
+            tsCliFail('插件名称必须以小写字母开头，只能包含小写字母、数字和下划线。', $jsonMode);
+        }
+
+        $directory = $root . '/plugins/pubs/' . $name;
+        if (is_dir($directory)) {
+            tsCliFail('插件已存在：' . $name, $jsonMode);
+        }
+
+        tsCliEnsureDirectory($directory);
+        tsCliWriteFile(
+            $directory . '/about.php',
+            "<?php\ndefined('IN_TS') or die('Access Denied.');\n\nreturn array(\n    'hook' => 'beforeAction',\n    'name' => '{$name}',\n    'version' => '1.0',\n    'desc' => '{$name} plugin',\n);\n"
+        );
+        tsCliWriteFile(
+            $directory . '/' . $name . '.php',
+            "<?php\ndefined('IN_TS') or die('Access Denied.');\n\nfunction {$name}_example()\n{\n    // 在此实现插件逻辑。\n}\n\naddAction('beforeAction', '{$name}_example');\n"
+        );
+
+        if ($jsonMode) {
+            tsCliJson(1, 'Plugin created', array('name' => $name, 'directory' => 'plugins/pubs/' . $name));
+        } else {
+            tsCliOut('Created plugin: plugins/pubs/' . $name);
+        }
+        break;
+
+    case 'route:list':
+        $routes = array();
+        foreach (glob($root . '/app/*', GLOB_ONLYDIR) as $appDirectory) {
+            $appName = basename($appDirectory);
+            $actionDirectory = $appDirectory . '/action';
+            if (!is_dir($actionDirectory)) {
+                continue;
+            }
+
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($actionDirectory, FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $item) {
+                if ($item->isFile() && strtolower($item->getExtension()) === 'php') {
+                    $relative = substr($item->getPathname(), strlen($actionDirectory) + 1);
+                    $routes[] = 'index.php?app=' . $appName . '&ac=' . str_replace(array(DIRECTORY_SEPARATOR, '.php'), array('/', ''), $relative);
+                }
+            }
+        }
+
+        sort($routes);
+        if ($jsonMode) {
+            tsCliJson(1, 'Route list', array('routes' => $routes));
+        } else {
+            foreach ($routes as $route) {
+                tsCliOut($route);
+            }
+        }
+        break;
+
+    case 'db:status':
+        $config = tsCliReadConfig($root);
+        if (!$config) {
+            tsCliFail('数据库配置不存在：data/config.inc.php', $jsonMode);
+        }
+
+        $mysqli = @mysqli_connect(
+            $config['host'],
+            $config['user'],
+            $config['pwd'],
+            $config['name'],
+            isset($config['port']) ? intval($config['port']) : 3306
+        );
+
+        if (!$mysqli) {
+            tsCliFail('数据库连接失败：' . mysqli_connect_error(), $jsonMode);
+        }
+
+        $server = mysqli_get_server_info($mysqli);
+        mysqli_close($mysqli);
+
+        if ($jsonMode) {
+            tsCliJson(1, 'Database connected', array(
+                'host' => $config['host'],
+                'database' => $config['name'],
+                'prefix' => isset($config['pre']) ? $config['pre'] : '',
+                'server' => $server,
+            ));
+        } else {
+            tsCliOut('Database connected: ' . $config['name'] . ' (' . $server . ')');
+        }
+        break;
+
+    case 'test':
+        $phpunit = $root . '/vendor/bin/phpunit';
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $phpunit = $root . '/vendor/bin/phpunit.bat';
+        }
+
+        if (!is_file($phpunit) && is_file($root . '/vendor/phpunit/phpunit/phpunit')) {
+            $phpunit = $root . '/vendor/phpunit/phpunit/phpunit';
+        }
+
+        if (!is_file($phpunit)) {
+            tsCliFail('PHPUnit 未安装，请先运行 composer install。', $jsonMode);
+        }
+
+        if ($jsonMode) {
+            $commandLine = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($phpunit) .
+                ' --configuration ' . escapeshellarg($root . '/phpunit.xml');
+            passthru($commandLine, $exitCode);
+            exit($exitCode);
+        }
+
+        if (DIRECTORY_SEPARATOR === '\\') {
+            passthru('"' . $phpunit . '" --configuration "' . $root . '/phpunit.xml"', $exitCode);
+        } else {
+            passthru(escapeshellarg($phpunit) . ' --configuration ' . escapeshellarg($root . '/phpunit.xml'), $exitCode);
+        }
+        exit($exitCode);
+
+    case 'serve':
+        $host = tsCliOption($arguments, '--host');
+        $port = tsCliOption($arguments, '--port');
+        $host = $host ?: '127.0.0.1';
+        $port = $port ?: '8080';
+
+        if (!preg_match('/^[0-9]{2,5}$/', $port)) {
+            tsCliFail('端口必须是数字。', $jsonMode);
+        }
+
+        tsCliOut('Starting ThinkSAAS at http://' . $host . ':' . $port);
+        passthru(
+            escapeshellarg(PHP_BINARY) . ' -S ' .
+            escapeshellarg($host . ':' . $port) . ' -t ' . escapeshellarg($root),
+            $exitCode
+        );
+        exit($exitCode);
+
+    default:
+        tsCliFail('未知命令：' . $command . '。运行 php bin/ts help 查看帮助。', $jsonMode);
+}

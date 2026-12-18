@@ -103,3 +103,9 @@ CI 使用 PHP 7.4、8.0 和 8.1 分别执行：
 3. `composer test`
 
 Pull Request 合并前应确认对应 CI 检查全部通过。
+
+可在本地使用命令行工具运行相同测试入口：
+
+```bash
+php bin/ts test
+```
