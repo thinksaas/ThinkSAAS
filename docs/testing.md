@@ -88,3 +88,18 @@ vendor/bin/phpunit --configuration phpunit.xml
 - 模板标签编译
 
 测试不得连接生产数据库，也不得修改生产上传目录和配置。数据库集成测试应使用独立测试数据库并由迁移脚本初始化。
+
+## GitHub Actions CI
+
+项目的 [CI 配置](../.github/workflows/ci.yml) 会在以下情况自动执行：
+
+- 推送代码到任意分支
+- 创建或更新 Pull Request
+
+CI 使用 PHP 7.4、8.0 和 8.1 分别执行：
+
+1. `composer validate --no-check-publish`
+2. `composer install --prefer-dist --no-interaction --no-progress`
+3. `composer test`
+
+Pull Request 合并前应确认对应 CI 检查全部通过。

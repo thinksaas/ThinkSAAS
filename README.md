@@ -1,5 +1,7 @@
 ## ThinkSAAS简介
 
+[![ThinkSAAS CI](https://github.com/thinksaas/ThinkSAAS/actions/workflows/ci.yml/badge.svg)](https://github.com/thinksaas/ThinkSAAS/actions/workflows/ci.yml)
+
 ThinkSAAS是一个轻量级的开源社区系统，是一个可以用来搭建垂直网络的社区系统。  
 ThinkSAAS是一个简单，高扩展的社区开发系统。  
 ThinkSAAS可以帮你快速开发和搭建与众不同的交流社区。  
