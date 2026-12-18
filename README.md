@@ -4,6 +4,20 @@ ThinkSAAS是一个轻量级的开源社区系统，是一个可以用来搭建�
 ThinkSAAS是一个简单，高扩展的社区开发系统。  
 ThinkSAAS可以帮你快速开发和搭建与众不同的交流社区。  
 
+## 开发文档
+
+- [文档导航](docs/README.md)
+- [快速开始](docs/getting-started.md)
+- [系统架构](docs/architecture.md)
+- [APP 开发规范](docs/app-development.md)
+- [插件开发规范](docs/plugin-development.md)
+- [数据库与升级规范](docs/database-and-upgrade.md)
+- [安全与权限规范](docs/security-and-permissions.md)
+- [模板、前端与路由规范](docs/template-routing.md)
+- [测试规范](docs/testing.md)
+- [部署与运维规范](docs/deployment.md)
+- [编码规范与故障排查](docs/coding-and-troubleshooting.md)
+
 ## 开发环境
 
 php >= 7.0 (支持php7+、php8+)  

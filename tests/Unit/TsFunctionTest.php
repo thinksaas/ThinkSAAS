@@ -1,0 +1,69 @@
+<?php
+
+use PHPUnit\Framework\TestCase;
+
+final class TsFunctionTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        if (!defined('SITE_URL')) {
+            define('SITE_URL', 'https://example.com/');
+        }
+        $GLOBALS['TS_SITE'] = array(
+            'site_urltype' => 1,
+        );
+        $GLOBALS['TS_CF'] = array(
+            'subdomain' => array(),
+            'appdomain' => array(
+                'topic' => false,
+            ),
+            'hook' => false,
+        );
+        $GLOBALS['tsHooks'] = array();
+    }
+
+    public function testTsTrimReturnsStringWithoutOuterWhitespace(): void
+    {
+        $this->assertSame('ThinkSAAS', tsTrim("  ThinkSAAS \n"));
+    }
+
+    public function testTsIntvalAcceptsPositiveIntegerAndAppliesMinimum(): void
+    {
+        $this->assertSame(42, tsIntval('42'));
+        $this->assertSame(1, tsIntval('', 1));
+    }
+
+    public function testCutUtf8PreservesWholeUtf8Characters(): void
+    {
+        $this->assertSame('社区...', cututf8('社区系统测试', 0, 2));
+    }
+
+    public function testTsTitleEscapesHtml(): void
+    {
+        $this->assertSame('&lt;script&gt;', tsTitle('<script>'));
+    }
+
+    public function testTsDecodeRestoresHtmlEntities(): void
+    {
+        $this->assertSame('<b>ThinkSAAS</b>', tsDecode('&lt;b&gt;ThinkSAAS&lt;/b&gt;'));
+    }
+
+    public function testTsUrlUsesQueryStringFormat(): void
+    {
+        $this->assertSame(
+            'https://example.com/index.php?app=topic&ac=show&id=12',
+            tsUrl('topic', 'show', array('id' => 12))
+        );
+    }
+
+    public function testAddActionAndDoActionExecuteRegisteredHook(): void
+    {
+        addAction('test_hook', static function ($value) {
+            $GLOBALS['hook_value'] = $value;
+        });
+
+        doAction('test_hook', 'ok');
+
+        $this->assertSame('ok', $GLOBALS['hook_value']);
+    }
+}

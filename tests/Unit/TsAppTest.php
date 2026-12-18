@@ -1,0 +1,99 @@
+<?php
+
+use PHPUnit\Framework\TestCase;
+
+final class FakeTsAppDb
+{
+    public $insertId = 88;
+    public $queries = array();
+
+    public function escape($value)
+    {
+        if (is_int($value) || is_float($value)) {
+            return $value;
+        }
+        return "'" . str_replace("'", "''", (string) $value) . "'";
+    }
+
+    public function query($sql)
+    {
+        $this->queries[] = $sql;
+        return true;
+    }
+
+    public function insert_id()
+    {
+        return $this->insertId;
+    }
+
+    public function setlimit($sql, $limit)
+    {
+        return $sql . ' LIMIT ' . $limit;
+    }
+
+    public function fetch_all_assoc($sql)
+    {
+        $this->queries[] = $sql;
+        return array();
+    }
+
+    public function once_fetch_assoc($sql)
+    {
+        $this->queries[] = $sql;
+        return array('ts_counter' => 3);
+    }
+
+    public function affected_rows()
+    {
+        return 1;
+    }
+}
+
+final class TsAppTest extends TestCase
+{
+    private $db;
+    private $app;
+
+    protected function setUp(): void
+    {
+        $GLOBALS['dbprefix'] = null;
+        if (!defined('dbprefix')) {
+            define('dbprefix', 'ts_');
+        }
+
+        $this->db = new FakeTsAppDb();
+        $this->app = new tsApp($this->db);
+    }
+
+    public function testCreateUsesTablePrefixAndEscapedValues(): void
+    {
+        $id = $this->app->create('demo', array(
+            'title' => "A 'title'",
+            'userid' => 12,
+        ));
+
+        $this->assertSame(88, $id);
+        $this->assertStringContainsString('INSERT INTO ts_demo', $this->db->queries[0]);
+        $this->assertStringContainsString("A ''title''", $this->db->queries[0]);
+    }
+
+    public function testFindCountBuildsCountQuery(): void
+    {
+        $this->assertSame(3, $this->app->findCount('demo', array('userid' => 12)));
+        $this->assertStringContainsString('COUNT(*) AS ts_counter', $this->db->queries[0]);
+    }
+
+    public function testFindAllAddsLimit(): void
+    {
+        $this->app->findAll('demo', array('isaudit' => 0), 'demoid desc', 'demoid,title', '10,20');
+
+        $this->assertStringContainsString('LIMIT 10,20', $this->db->queries[0]);
+    }
+
+    public function testIncrFieldBuildsSafeNumericUpdate(): void
+    {
+        $this->app->incrField('demo', array('demoid' => 5), 'count_view', 1);
+
+        $this->assertStringContainsString('count_view = count_view + 1', $this->db->queries[0]);
+    }
+}
