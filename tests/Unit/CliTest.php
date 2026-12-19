@@ -43,7 +43,10 @@ final class CliTest extends TestCase
         $result = $this->runCli(array('version'));
 
         $this->assertSame(0, $result['exitCode']);
-        $this->assertStringStartsWith('ThinkSAAS ', $result['stdout']);
+        $this->assertStringStartsWith('  _____', $result['stdout']);
+        $this->assertStringContainsString('ThinkSAAS Microkernel & Extension CLI Toolchain', $result['stdout']);
+        $this->assertStringContainsString('[Version ', $result['stdout']);
+        $this->assertStringNotContainsString("\033[", $result['stdout']);
         $this->assertSame('', $result['stderr']);
     }
 

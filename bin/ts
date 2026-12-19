@@ -136,6 +136,47 @@ function tsCliVersion($root)
     return 'unknown';
 }
 
+function tsCliColor($text, $color = 'white', $bold = false, $enabled = true)
+{
+    if (!$enabled) {
+        return $text;
+    }
+
+    $colors = array(
+        'black' => '30',
+        'red' => '31',
+        'green' => '32',
+        'yellow' => '33',
+        'blue' => '34',
+        'magenta' => '35',
+        'cyan' => '36',
+        'white' => '37',
+    );
+    $code = isset($colors[$color]) ? $colors[$color] : $colors['white'];
+    $prefix = $bold ? '1;' . $code : $code;
+
+    return "\033[{$prefix}m{$text}\033[0m";
+}
+
+function tsCliShowBanner($root)
+{
+    $useColor = getenv('NO_COLOR') === false &&
+        function_exists('stream_isatty') &&
+        @stream_isatty(STDOUT);
+    $banner = <<<'TEXT'
+  _____ _     _       _     ____    _        _    ____
+ |_   _| |__ (_)_ __ | | __/ ___|  / \      / \  / ___|
+   | | | '_ \| | '_ \| |/ /\___ \ / _ \    / _ \ \___ \
+   | | | | | | | | | |   <  ___) / ___ \  / ___ \ ___) |
+   |_| |_| |_|_|_| |_|_|\_\|____/_/   \_\/_/   \_\____/
+TEXT;
+
+    echo tsCliColor($banner, 'cyan', true, $useColor) . PHP_EOL;
+    echo tsCliColor(' ThinkSAAS Microkernel & Extension CLI Toolchain', 'green', false, $useColor);
+    echo ' [Version ' . tsCliVersion($root) . ']' . PHP_EOL;
+    echo tsCliColor(' Everything is a Plugin | Simplicity First', 'yellow', false, $useColor) . PHP_EOL . PHP_EOL;
+}
+
 function tsCliBuildRelease($root, $outputDirectory, $jsonMode)
 {
     if ($jsonMode) {
@@ -309,6 +350,10 @@ function tsCliBuildRelease($root, $outputDirectory, $jsonMode)
     }
 
     return $archivePath;
+}
+
+if (!$jsonMode) {
+    tsCliShowBanner($root);
 }
 
 switch ($command) {

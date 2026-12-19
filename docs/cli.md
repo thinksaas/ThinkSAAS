@@ -9,6 +9,8 @@ php bin/ts help
 php bin/ts version
 ```
 
+普通终端输出会先显示带项目版本号的 ThinkSAAS ASCII 横幅；交互终端支持时使用 ANSI 颜色，管道输出保持纯文本，设置 `NO_COLOR` 可禁用颜色。支持 `--json` 的命令会省略横幅，保证标准输出仍是可解析的 JSON。
+
 在 Unix 环境完成可执行权限设置后，也可以直接运行：
 
 ```bash
