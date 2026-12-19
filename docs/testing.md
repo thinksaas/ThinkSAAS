@@ -4,15 +4,21 @@
 
 项目已有 PHPUnit 单元、集成和 HTTP smoke 测试，以及 Playwright 浏览器 smoke 测试；目前仍是基础回归套件，尚未完整覆盖所有业务流程和权限边界。核心修改应补充小型、可重复的针对性回归测试。
 
-## 推荐目录
+## 测试目录与命名
 
 ```text
 tests/
   Unit/
   Integration/
   Feature/
+  Support/
   fixtures/
+  e2e/
 ```
+
+APP 相关的集成和 HTTP 功能测试按业务 APP 命名，例如 `AppArticleTest.php`、`AppGroupTest.php`、`AppUserTest.php`。单元测试仍按被测组件命名；数据库迁移、CLI、平台等跨 APP 测试放在对应的技术测试类中。只在实际有测试时创建 APP 测试文件，不用空文件表示覆盖。
+
+涉及多个 APP 的场景应放在主要业务归属的 APP 测试中，并明确断言协作结果；共享数据库、HTTP 服务器等测试设施放入 `tests/Support/`，避免每个 APP 重复实现。测试只操作专用测试数据库、固定前缀的表和临时配置，不得使用生产数据库。
 
 测试不得使用生产数据库，不得修改生产上传目录和生产配置。
 
@@ -106,17 +112,17 @@ THINKSAAS_TEST_DB_PREFIX
 
 CI 会启动独立的 MySQL 8.0 容器，并通过上述环境变量运行相同测试。
 
-## 核心业务集成测试
+## 按 APP 组织的集成测试
 
-`CoreBusinessIntegrationTest` 使用独立数据库验证：
+当前已有的 APP 集成测试位于 `tests/Integration/`：
 
-- 用户账号和资料状态
-- 用户积分增加和扣减
-- 话题发布后的用户统计更新
-- 评论发布后的话题统计更新
-- 权限路由的明确拒绝和默认允许
+- `AppArticleTest`：文章作者关系查询。
+- `AppGroupTest`：小组存在性、创建者、管理员和成员关系查询。
+- `AppUserTest`：账号状态读取、积分余额和积分日志。
+- `AppTopicTest`：话题记录及作者统计的数据库读写。
+- `AppCommentTest`：评论记录及话题评论数的数据库读写。
 
-这些测试只操作测试前缀表，不读取生产数据库配置。完整站点请求、支付和插件扩展仍需要后续 HTTP 功能测试。
+这些目前是模型/数据库集成测试，不等同于完整的文章发布、小组加入、话题发布、审核或评论 HTTP 业务流程；各 APP 的端到端业务覆盖仍需继续补充。
 
 ## 平台质量门禁
 
@@ -131,16 +137,16 @@ CI 应同时执行：
 
 数据库集成测试仅在设置测试库环境变量时执行；CI 中使用独立 MySQL 容量，不得读取生产配置。
 
-## HTTP 功能测试
+## 按 APP 组织的 HTTP 功能测试
 
-`tests/Feature/HttpSmokeTest.php` 使用 PHP 内置服务器和独立测试数据库验证：
+`tests/Feature/AppHomeTest.php` 和 `tests/Feature/AppUserTest.php` 使用 PHP 内置服务器和独立测试数据库验证：
 
-- 首页可返回 HTTP 响应
-- 未知 APP 不会进入空白或异常页面
+- 首页可返回非空 HTTP 响应，未知 APP 不会返回空响应
+- 用户登录页可访问，缺少账号密码时请求不会导致服务器异常
 - 测试数据库配置不会保留在工作区
 - 测试结束后恢复或删除原 `data/config.inc.php`
 
-该文件还应覆盖登录页可访问性和缺少账号密码时的拒绝响应。
+成功登录、注册、退出、发帖及权限拒绝等完整业务流程仍未由当前 HTTP 测试覆盖。
 
 ## 安全测试
 

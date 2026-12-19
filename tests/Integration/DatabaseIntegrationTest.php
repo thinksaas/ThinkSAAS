@@ -72,6 +72,10 @@ final class DatabaseIntegrationTest extends TestCase
                 $this->connection,
                 'DROP TABLE IF EXISTS `' . $this->prefix . 'integration_demo`'
             );
+            mysqli_query(
+                $this->connection,
+                'DROP TABLE IF EXISTS `' . $this->prefix . 'transaction_demo`'
+            );
             mysqli_close($this->connection);
         }
     }
@@ -125,6 +129,26 @@ final class DatabaseIntegrationTest extends TestCase
         $record = $app->find('integration_demo', array('demoid' => $id));
 
         $this->assertSame($title, $record['title']);
+    }
+
+    public function testRollbackRemovesCreatedRecord(): void
+    {
+        mysqli_query(
+            $this->connection,
+            'CREATE TABLE `' . $this->prefix . 'transaction_demo` (
+                `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                `title` VARCHAR(64) NOT NULL,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
+        );
+
+        $db = new IntegrationMySql($this->connection);
+        $app = new tsApp($db);
+        $this->assertTrue($db->beginTransaction());
+        $app->create('transaction_demo', array('title' => '应回滚'));
+        $this->assertTrue($db->rollback());
+
+        $this->assertSame(0, intval($app->findCount('transaction_demo')));
     }
 }
 
@@ -196,5 +220,15 @@ final class IntegrationMySql
     public function affected_rows()
     {
         return mysqli_affected_rows($this->connection);
+    }
+
+    public function beginTransaction()
+    {
+        return mysqli_begin_transaction($this->connection);
+    }
+
+    public function rollback()
+    {
+        return mysqli_rollback($this->connection);
     }
 }

@@ -15,6 +15,10 @@ require THINKROOT . '/thinksaas/tsMigrator.php';
 require THINKROOT . '/app/user/class.user.php';
 require THINKROOT . '/app/topic/class.topic.php';
 require THINKROOT . '/app/comment/class.comment.php';
+require THINKROOT . '/app/article/class.article.php';
+require THINKROOT . '/app/group/class.group.php';
+require THINKROOT . '/tests/Support/AppDatabaseTestCase.php';
+require THINKROOT . '/tests/Support/HttpFeatureTestCase.php';
 
 $testDbPrefix = getenv('THINKSAAS_TEST_DB_PREFIX');
 if (!defined('dbprefix')) {

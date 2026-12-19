@@ -1,8 +1,10 @@
 <?php
 
+namespace ThinkSAAS\Tests\Support;
+
 use PHPUnit\Framework\TestCase;
 
-final class HttpSmokeTest extends TestCase
+abstract class HttpFeatureTestCase extends TestCase
 {
     private $server;
     private $pipes = array();
@@ -17,7 +19,7 @@ final class HttpSmokeTest extends TestCase
         $host = getenv('THINKSAAS_TEST_DB_HOST');
         $name = getenv('THINKSAAS_TEST_DB_NAME');
         if (!$host || !$name) {
-            $this->markTestSkipped('Set THINKSAAS_TEST_DB_* variables to run HTTP smoke tests.');
+            $this->markTestSkipped('Set THINKSAAS_TEST_DB_* variables to run HTTP feature tests.');
         }
 
         $port = intval(getenv('THINKSAAS_TEST_DB_PORT') ?: '3306');
@@ -46,10 +48,8 @@ final class HttpSmokeTest extends TestCase
         $sql = str_replace('ts_', $this->prefix, $sql);
         foreach (preg_split('/;[\r\n]+/', $sql) as $statement) {
             $statement = trim($statement);
-            if ($statement !== '') {
-                if (!mysqli_query($this->connection, $statement)) {
-                    $this->fail('Failed to prepare HTTP fixture: ' . mysqli_error($this->connection));
-                }
+            if ($statement !== '' && !mysqli_query($this->connection, $statement)) {
+                $this->fail('Failed to prepare HTTP fixture: ' . mysqli_error($this->connection));
             }
         }
 
@@ -138,62 +138,17 @@ final class HttpSmokeTest extends TestCase
         }
     }
 
-    public function testHomePageReturnsSuccessfulHttpResponse(): void
+    protected function request($path, $options = array())
     {
-        $url = 'http://' . $this->host . ':' . $this->port . '/index.php?app=home&ac=index';
-        $result = $this->request($url);
-
-        $this->assertContains($result['status'], array(200, 301, 302));
-        $this->assertNotSame('', $result['body']);
-    }
-
-    public function testUnknownRouteReturns404Page(): void
-    {
-        $url = 'http://' . $this->host . ':' . $this->port . '/index.php?app=missing&ac=index';
-        $result = $this->request($url);
-
-        $this->assertContains($result['status'], array(404, 200));
-        $this->assertNotSame('', $result['body']);
-    }
-
-    public function testLoginPageIsAccessible(): void
-    {
-        $url = 'http://' . $this->host . ':' . $this->port . '/index.php?app=user&ac=login';
-        $result = $this->request($url);
-
-        $this->assertContains($result['status'], array(200, 301, 302));
-        $this->assertNotSame('', $result['body']);
-    }
-
-    public function testLoginPostRejectsMissingCredentials(): void
-    {
-        $url = 'http://' . $this->host . ':' . $this->port
-            . '/index.php?app=user&ac=login&ts=do';
-
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
-        curl_setopt($curl, CURLOPT_TIMEOUT, 10);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_POSTFIELDS, array(
-            'email' => '',
-            'pwd' => '',
-        ));
-
-        $body = curl_exec($curl);
-        $status = intval(curl_getinfo($curl, CURLINFO_HTTP_CODE));
-
-        $this->assertContains($status, array(200, 302));
-        $this->assertIsString($body);
-    }
-
-    private function request($url)
-    {
+        $url = 'http://' . $this->host . ':' . $this->port . $path;
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($curl, CURLOPT_FOLLOWLOCATION, false);
         curl_setopt($curl, CURLOPT_TIMEOUT, 10);
         curl_setopt($curl, CURLOPT_HEADER, false);
+        if ($options) {
+            curl_setopt_array($curl, $options);
+        }
 
         $body = curl_exec($curl);
         $status = intval(curl_getinfo($curl, CURLINFO_HTTP_CODE));
