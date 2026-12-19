@@ -81,7 +81,7 @@
 
 - `data/config.inc.php`。
 - 数据库主机、端口、账号和库名。
-- MySQL/MariaDB 是否支持 MySQLi。
+- MySQL 是否支持 MySQLi。
 - 数据库账号是否有建表和查询权限。
 - 防火墙和 PHP-FPM 网络配置。
 

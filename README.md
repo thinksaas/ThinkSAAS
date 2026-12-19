@@ -10,6 +10,7 @@ ThinkSAAS可以帮你快速开发和搭建与众不同的交流社区。
 
 - [文档导航](docs/README.md)
 - [快速开始](docs/getting-started.md)
+- [本地开发与质量门禁](docs/local-development.md)
 - [系统架构](docs/architecture.md)
 - [APP 开发规范](docs/app-development.md)
 - [插件开发规范](docs/plugin-development.md)
@@ -25,7 +26,6 @@ ThinkSAAS可以帮你快速开发和搭建与众不同的交流社区。
 
 php >= 8.1 (建议使用仍受支持的 PHP 版本)
 MySQL >= 8.0
-MariaDB >= 5.5(支持mariadb10)  
 Apache / Nginx  
 Windows / Linux  
 建议采用lnmp或者lamp环境  

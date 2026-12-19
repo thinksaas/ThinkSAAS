@@ -5,6 +5,7 @@
 ## 文档导航
 
 - [快速开始](getting-started.md)
+- [本地开发与质量门禁](local-development.md)
 - [系统架构](architecture.md)
 - [APP 开发规范](app-development.md)
 - [插件开发规范](plugin-development.md)
@@ -27,7 +28,7 @@
 - 模块模型：`app/<app>/class.<app>.php`
 - 模板：`app/<app>/html/`
 - 插件：`plugins/<area>/<plugin>/`
-- 数据库：MySQL/MariaDB + MySQLi
+- 数据库：MySQL 8.0+ + MySQLi
 - 缓存：`ts_cache`、本地 PHP 缓存、模板缓存、可选 Redis/Memcache
 
 文档中的约定应与代码保持一致。修改公共核心、数据库结构、URL 格式或插件 Hook 时，应同步更新相关文档。

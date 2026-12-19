@@ -3,11 +3,13 @@
 ## 运行环境
 
 - PHP >= 8.1；建议使用仍受支持的 PHP 版本，CI 覆盖 PHP 8.1 和 8.5
-- MySQL >= 8.0；如使用 MariaDB，建议 10+
+- MySQL >= 8.0
 - Apache、Nginx 或兼容的 PHP-FPM 环境
 - Composer
 
 ## 本地安装
+
+完整的本地开发环境、独立测试数据库及质量门禁步骤见[本地开发与质量门禁](local-development.md)。
 
 1. 将项目部署到 Web 根目录。
 2. 确保以下目录可由 Web Server 写入：

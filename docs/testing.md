@@ -12,7 +12,6 @@ tests/
   Integration/
   Feature/
   Support/
-  fixtures/
   e2e/
 ```
 
@@ -53,10 +52,10 @@ APP 相关的集成和 HTTP 功能测试按业务 APP 命名，例如 `AppArticl
 ## 测试数据库
 
 - 使用独立数据库或可重置容器。
-- 安装前清空测试数据库。
-- 测试前加载 `install/install.sql`。
+- 测试环境变量必须指向专用测试数据库，并使用固定表前缀；不得连接本地站点库或生产库。
+- 数据库集成测试按测试需要创建最小表结构；HTTP 功能测试和 E2E setup 使用 `install/install.sql` 准备表结构。
 - 测试数据使用固定值，不依赖真实生产用户。
-- 测试后清理或重置数据库。
+- 测试后按测试前缀清理或重置数据库；E2E setup 还会写入 `data/config.inc.php`，须备份并在测试后恢复。
 
 ## 最小验收清单
 
@@ -93,7 +92,7 @@ vendor/bin/phpunit --configuration phpunit.xml
 - `tsApp` 的创建、计数、分页和字段增加
 - 模板标签编译
 
-测试不得连接生产数据库，也不得修改生产上传目录和配置。数据库集成测试应使用独立测试数据库并由迁移脚本初始化。
+测试不得连接生产数据库，也不得修改生产上传目录和配置。未配置 `THINKSAAS_TEST_DB_*` 时，数据库相关测试会跳过；完整的本地运行步骤见[本地开发与质量门禁](local-development.md)。
 
 ## 数据库集成测试
 
@@ -130,12 +129,13 @@ CI 应同时执行：
 
 - Composer 配置校验
 - PHP 语法检查
-- PHPUnit 单元测试
-- 独立数据库集成测试
-- 安装 SQL 表结构验证
-- 核心权限、缓存、插件和内容安全测试
+- PHPStan 静态分析
+- PHPCS 代码风格检查
+- PHPUnit 单元、数据库集成和 HTTP 功能测试
+- Composer 依赖安全审计
+- Playwright 浏览器 smoke 测试
 
-数据库集成测试仅在设置测试库环境变量时执行；CI 中使用独立 MySQL 容量，不得读取生产配置。
+CI 使用 MySQL 8.0 独立服务；测试库变量未设置时，数据库及 HTTP 功能测试会跳过，不得读取生产配置。可复制的完整命令见[本地开发与质量门禁](local-development.md)。
 
 ## 按 APP 组织的 HTTP 功能测试
 
@@ -167,8 +167,8 @@ CI 应同时执行：
 浏览器测试位于 `tests/e2e/`。
 
 ```bash
-npm install
-npm run test:e2e:install
+npm ci
+npx playwright install chromium
 npm run test:e2e
 ```
 
@@ -178,7 +178,7 @@ npm run test:e2e
 THINKSAAS_E2E_URL=http://127.0.0.1:18081
 ```
 
-CI 应先准备独立数据库和测试配置，再启动 PHP 内置服务器，然后运行 Playwright。
+CI 先准备独立数据库和测试配置，再启动 PHP 内置服务器，然后运行 Playwright。`tests/e2e/setup.php` 会改写 `data/config.inc.php`，本地运行前后须备份和恢复该文件。
 
 ## GitHub Actions CI
 
@@ -202,3 +202,5 @@ Pull Request 合并前应确认对应 CI 检查全部通过。
 ```bash
 php bin/ts test
 ```
+
+该命令只运行 PHPUnit，不包含 PHPStan、PHPCS、依赖审计或 Playwright；完整门禁请使用[本地开发与质量门禁](local-development.md)中的步骤。
