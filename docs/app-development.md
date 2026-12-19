@@ -17,6 +17,8 @@ app/demo/
 
 在根目录通过 `index.php?app=demo&ac=index` 访问新 APP。
 
+脚手架可使用 `php bin/ts app:create demo` 生成基础文件；命令不会覆盖已有目录。生成后仍需补齐 APP 元信息、业务表、权限、Action、模板和测试，详见[CLI 文档](cli.md)。
+
 ## 命名规则
 
 - APP 名称只使用小写英文字母、数字和下划线。
@@ -121,6 +123,22 @@ switch ($ts) {
 
 后台入口必须保留管理用户检查。不要只在模板中隐藏后台按钮。
 
+## 端到端参考：文章发布
+
+文章 APP 是现有业务链路的参考，可沿以下路径逐层阅读：
+
+| 阶段 | 项目文件 | 作用 |
+| --- | --- | --- |
+| APP 元信息与配置 | [about.php](../app/article/about.php)、[config.php](../app/article/config.php) | 描述 APP；默认使用主数据库，独立数据库配置示例保持注释状态 |
+| 模型加载 | [class.article.php](../app/article/class.article.php) | `article extends tsApp`，继承 `find`、`create`、`update` 等数据操作 |
+| 页面 Action | [action/add.php](../app/article/action/add.php) | `ts` 为空时准备分类、草稿并渲染表单；`ts=do` 时校验登录、发布权限、频率、内容和积分 |
+| 输入表单 | [html/add.html](../app/article/html/add.html) | POST 到 `index.php?app=article&ac=add&ts=do`，包含标题、分类、内容、标签、封面及 CSRF Token |
+| 持久化与关联 | [action/add.php](../app/article/action/add.php)、[install/install.sql](../install/install.sql) | 创建 `article` 和 `article_content` 记录，处理封面、标签、积分和发布日志；表结构以安装 SQL 为准 |
+| 发布后页面 | [action/show.php](../app/article/action/show.php)、[html/show.html](../app/article/html/show.html) | 按文章 ID 读取并展示文章 |
+| 现有回归测试 | [AppArticleTest.php](../tests/Integration/AppArticleTest.php) | 覆盖文章作者关系的数据库查询；不是完整的发布 HTTP 测试 |
+
+实际访问链路是：打开 `index.php?app=article&ac=add` → Action 加载 `html/add.html` → 表单 POST 到 `...&ts=do` → Action 验证并调用模型/相关 APP → 成功后跳转到文章详情。新增或修改业务时，应同时覆盖成功、未登录/无权限、无效输入及数据库失败等路径；若要验证完整 HTTP 发布流程，应新增文章 Feature 测试，而不是把现有模型集成测试当作端到端覆盖。
+
 ## 参数处理
 
 外部参数必须先进行类型或格式处理：
@@ -135,17 +153,20 @@ switch ($ts) {
 
 ## JSON 接口
 
-现有项目使用 `getJson()` 输出部分接口结果。新增接口应统一返回状态和消息：
+部分 Action 使用 `getJson()` 输出 JSON。该函数实际总是返回 `status`、`msg`、`data`、`url` 四个字段；纯 API Action 也可能直接调用 `json_encode()` 并使用自己的响应结构。新增接口要在接口文档中固定响应格式，不要假定所有现有 JSON 响应完全相同。
+
+`getJson()` 示例：
 
 ```json
 {
   "status": 1,
   "msg": "操作成功",
-  "data": {}
+  "data": {},
+  "url": ""
 }
 ```
 
-接口应记录实际使用的入口和参数，并为成功、失败、登录失效和越权场景提供测试。
+`getJson($msg, $js, $status, $url, $data)` 在 `$js` 为真时会输出 JSON 并结束请求。接口应记录实际使用的入口和参数，并为成功、失败、登录失效和越权场景提供测试。
 
 ## 数据操作
 

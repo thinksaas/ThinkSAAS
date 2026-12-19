@@ -31,7 +31,7 @@ define('dbprefix', $TS_DB['pre']);
 
 完整初始结构位于 [`install/install.sql`](../install/install.sql)。主要表域：
 
-- 用户：`ts_user`、`ts_user_info`、`ts_role`、`ts_user_score`
+- 用户：`ts_user`、`ts_user_info`、`ts_user_role`、`ts_user_score`
 - 小组：`ts_group`、`ts_group_user`、`ts_group_cate`
 - 话题：`ts_topic`、`ts_topic_photo`、`ts_topic_type`
 - 文章：`ts_article`、`ts_article_content`
@@ -93,13 +93,15 @@ $record = $new['demo']->find('demo', array(
 7. 升级前备份提示。
 8. 升级失败检查和日志。
 
-建议为未来升级建立独立 SQL 文件，而不是直接修改历史安装 SQL。
+项目已提供独立迁移目录、迁移执行器和 CLI 命令。新版本数据库变更应新增迁移文件，不要修改已发布的迁移或直接改写历史安装 SQL。文件格式、命名和可复制执行流程见[数据库迁移说明](../migrations/README.md)。
 
 升级流程：
 
 1. 备份数据库和 `data/`、`uploadfile/`。
 2. 检查目标版本和 PHP 环境。
-3. 执行数据库迁移。
+3. 确认 `data/config.inc.php` 指向目标数据库，先运行 `php bin/ts db:migrate status`，再经审批运行 `php bin/ts db:migrate up`。
 4. 清理配置、模板和插件缓存。
 5. 检查登录、发布、评论、后台和插件页面。
 6. 验证失败时恢复备份。
+
+`db:migrate` 使用 `data/config.inc.php` 的数据库连接；不会读取 PHPUnit 的 `THINKSAAS_TEST_DB_*` 环境变量。迁移命令前务必核对配置指向，特别是执行 `up` 或 `rollback` 前。

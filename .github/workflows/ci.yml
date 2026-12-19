@@ -58,6 +58,9 @@ jobs:
       - name: Install dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Documentation and example checks
+        run: php vendor/bin/phpunit --configuration phpunit.xml --filter DocumentationTest
+
       - name: Static analysis
         run: composer analyse
 

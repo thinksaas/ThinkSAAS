@@ -10,10 +10,12 @@ ThinkSAAS可以帮你快速开发和搭建与众不同的交流社区。
 
 - [文档导航](docs/README.md)
 - [快速开始](docs/getting-started.md)
+- [配置项参考](docs/configuration.md)
 - [本地开发与质量门禁](docs/local-development.md)
 - [系统架构](docs/architecture.md)
 - [APP 开发规范](docs/app-development.md)
 - [插件开发规范](docs/plugin-development.md)
+- [Hook 开发参考](docs/hook-development.md)
 - [数据库与升级规范](docs/database-and-upgrade.md)
 - [安全与权限规范](docs/security-and-permissions.md)
 - [模板、前端与路由规范](docs/template-routing.md)

@@ -5,10 +5,12 @@
 ## 文档导航
 
 - [快速开始](getting-started.md)
+- [配置项参考](configuration.md)
 - [本地开发与质量门禁](local-development.md)
 - [系统架构](architecture.md)
 - [APP 开发规范](app-development.md)
 - [插件开发规范](plugin-development.md)
+- [Hook 开发参考](hook-development.md)
 - [数据库与升级规范](database-and-upgrade.md)
 - [安全与权限规范](security-and-permissions.md)
 - [模板、前端与路由规范](template-routing.md)

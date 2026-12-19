@@ -90,10 +90,10 @@ php bin/ts db:status --json
 ```bash
 php bin/ts db:migrate status
 php bin/ts db:migrate up
-php bin/ts db:migrate rollback --target=20261218_9999
+php bin/ts db:migrate rollback --target=20261219_0000
 ```
 
-迁移文件位于 `migrations/`，需要包含 `-- @up` 和 `-- @down` 分段。生产迁移前必须备份数据库。
+`status` 会在首次运行时创建迁移记录表；`up` 按文件名排序执行所有待执行迁移。`rollback --target=<version>` 会回滚目标版本之后所有已应用迁移，目标版本本身保留。命令使用 `data/config.inc.php` 中的数据库连接。新建迁移前缀规则、完整示例和测试方式见[数据库迁移说明](../migrations/README.md)。生产迁移前必须备份数据库并核对配置目标。
 
 ## 测试
 

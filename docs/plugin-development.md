@@ -64,6 +64,8 @@ addAction('beforeAction', 'demoBeforeAction');
 
 核心会在 `beforeAction` 阶段执行注册函数。插件也可以注册到模板或业务 Hook。
 
+插件加载、Hook 触发时机、参数传递和端到端实例见[Hook 开发参考](hook-development.md)。
+
 触发示例：
 
 ```php
@@ -97,6 +99,18 @@ include template('login', 'login');
 - 插件安装、升级和卸载应明确数据库变更。
 - 插件配置应校验类型、范围和长度。
 - 插件资源应使用 `SITE_URL` 拼接绝对地址。
+
+## 端到端参考：首页推荐文章
+
+项目内已有完整的 APP 插件示例，可按以下调用链阅读：
+
+1. [about.php](../plugins/home/recommendarticle/about.php) 声明插件元信息和 Hook 名 `home_index_left`。
+2. 插件启用后，核心在首页请求中加载 [recommendarticle.php](../plugins/home/recommendarticle/recommendarticle.php)；它读取文章数据，注册 `addAction('home_index_left', 'recommendarticle')`，并渲染插件模板。
+3. [app/home/html/index.html](../app/home/html/index.html) 执行 `doAction('home_index_left')`，所以插件输出插入首页中左栏。
+4. [recommendarticle.html](../plugins/home/recommendarticle/recommendarticle.html) 展示推荐文章、作者、分类和链接。
+5. Hook 的声明目录应与 [app/home/about.php](../app/home/about.php) 公布的 Hook 清单一致。
+
+插件并非仅仅放进目录就会运行：核心按 `data/pubs_plugins.php` 或 `data/<app>_plugins.php`（缺少文件时读取 MySQL 缓存）加载已启用插件。插件应保持未启用时不影响核心页面，并用测试验证 Hook 注册函数及插件输出。
 
 ## 插件后台配置
 
