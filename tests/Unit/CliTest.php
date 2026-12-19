@@ -74,4 +74,22 @@ final class CliTest extends TestCase
         $this->assertStringContainsString('article', $result['stdout']);
         $this->assertStringContainsString('topic', $result['stdout']);
     }
+
+    public function testServeReportsUnavailableAddress(): void
+    {
+        $result = $this->runCli(array('serve', '--host=invalid.invalid'));
+
+        $this->assertSame(1, $result['exitCode']);
+        $this->assertStringContainsString('无法监听 invalid.invalid:8080', $result['stderr']);
+        $this->assertStringContainsString('--port=8081', $result['stderr']);
+        $this->assertStringNotContainsString('Starting ThinkSAAS', $result['stdout']);
+    }
+
+    public function testServeRejectsPortOutsideValidRange(): void
+    {
+        $result = $this->runCli(array('serve', '--port=65536'));
+
+        $this->assertSame(1, $result['exitCode']);
+        $this->assertStringContainsString('端口必须在 1 到 65535 之间', $result['stderr']);
+    }
 }

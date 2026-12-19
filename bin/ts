@@ -573,6 +573,27 @@ TEXT;
             tsCliFail('端口必须是数字。', $jsonMode);
         }
 
+        if ((int) $port < 1 || (int) $port > 65535) {
+            tsCliFail('端口必须在 1 到 65535 之间。', $jsonMode);
+        }
+
+        $socketHost = strpos($host, ':') !== false && substr($host, 0, 1) !== '['
+            ? '[' . $host . ']'
+            : $host;
+        $socket = @stream_socket_server(
+            'tcp://' . $socketHost . ':' . $port,
+            $socketErrorCode,
+            $socketErrorMessage
+        );
+        if ($socket === false) {
+            tsCliFail(
+                '无法监听 ' . $host . ':' . $port . '（' . $socketErrorMessage .
+                '）。端口可能已被占用或被系统保留，请尝试 --port=8081。',
+                $jsonMode
+            );
+        }
+        fclose($socket);
+
         tsCliOut('Starting ThinkSAAS at http://' . $host . ':' . $port);
         passthru(
             escapeshellarg(PHP_BINARY) . ' -S ' .
