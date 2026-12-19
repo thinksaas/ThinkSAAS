@@ -23,7 +23,7 @@ class  crypt{
 		if(empty($key)){ 
 			$key=$this->key; 
 		} 
-		srand((double)microtime()*1000000); 
+		srand((float)microtime()*1000000);
 		$encrypt_key = md5(rand(0,32000)); 
 		$ctr=0; 
 		$tmp = ""; 

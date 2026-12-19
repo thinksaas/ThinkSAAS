@@ -23,8 +23,8 @@ ThinkSAAS可以帮你快速开发和搭建与众不同的交流社区。
 
 ## 开发环境
 
-php >= 7.0 (支持php7+、php8+)  
-MySQL >= 5.5 (支持mysql5+,mysql8)  
+php >= 8.1 (建议使用仍受支持的 PHP 版本)
+MySQL >= 8.0
 MariaDB >= 5.5(支持mariadb10)  
 Apache / Nginx  
 Windows / Linux  

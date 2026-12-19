@@ -8,7 +8,7 @@ final class HttpSmokeTest extends TestCase
     private $pipes = array();
     private $configBackup;
     private $host = '127.0.0.1';
-    private $port = 18080;
+    private $port;
     private $connection;
     private $prefix;
 
@@ -30,6 +30,17 @@ final class HttpSmokeTest extends TestCase
             $this->fail('Test database connection failed: ' . mysqli_connect_error());
         }
         mysqli_set_charset($this->connection, 'utf8mb4');
+
+        $socket = @stream_socket_server('tcp://' . $this->host . ':0', $socketErrorCode, $socketErrorMessage);
+        if (!$socket) {
+            $this->fail('Unable to reserve a port for the PHP test server: ' . $socketErrorMessage);
+        }
+        $address = stream_socket_get_name($socket, false);
+        fclose($socket);
+        if (!is_string($address) || ($separatorPosition = strrpos($address, ':')) === false) {
+            $this->fail('Unable to determine the PHP test server port.');
+        }
+        $this->port = intval(substr($address, $separatorPosition + 1));
 
         $sql = file_get_contents(THINKROOT . '/install/install.sql');
         $sql = str_replace('ts_', $this->prefix, $sql);
@@ -81,6 +92,12 @@ final class HttpSmokeTest extends TestCase
 
         $started = false;
         for ($i = 0; $i < 40; $i++) {
+            $serverStatus = proc_get_status($this->server);
+            if (!$serverStatus['running']) {
+                $serverError = stream_get_contents($this->pipes[2]);
+                $this->fail('PHP built-in server failed to start: ' . $serverError);
+            }
+
             $socket = @fsockopen($this->host, $this->port, $errno, $error, 0.1);
             if ($socket) {
                 fclose($socket);
@@ -165,7 +182,6 @@ final class HttpSmokeTest extends TestCase
 
         $body = curl_exec($curl);
         $status = intval(curl_getinfo($curl, CURLINFO_HTTP_CODE));
-        curl_close($curl);
 
         $this->assertContains($status, array(200, 302));
         $this->assertIsString($body);
@@ -181,7 +197,6 @@ final class HttpSmokeTest extends TestCase
 
         $body = curl_exec($curl);
         $status = intval(curl_getinfo($curl, CURLINFO_HTTP_CODE));
-        curl_close($curl);
 
         return array(
             'status' => $status,

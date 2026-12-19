@@ -2,8 +2,8 @@
 
 ## 运行环境
 
-- PHP >= 7.0，建议 7.4 或 8.x 兼容版本
-- MySQL >= 5.5，建议 MySQL 5.7+ 或 MariaDB 10+
+- PHP >= 8.1；建议使用仍受支持的 PHP 版本，CI 覆盖 PHP 8.1 和 8.5
+- MySQL >= 8.0；如使用 MariaDB，建议 10+
 - Apache、Nginx 或兼容的 PHP-FPM 环境
 - Composer
 

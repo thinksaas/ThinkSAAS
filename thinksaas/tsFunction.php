@@ -409,7 +409,7 @@ function arr2str($arr,$fg=',') {
  * @return string
  */
 function random($length, $numeric = 0) {
-	PHP_VERSION < '4.2.0' ? mt_srand(( double ) microtime() * 1000000) : mt_srand();
+	PHP_VERSION < '4.2.0' ? mt_srand((float) microtime() * 1000000) : mt_srand();
 	$seed = base_convert(md5(print_r($_SERVER, 1) . microtime()), 16, $numeric ? 10 : 35);
 	$seed = $numeric ? (str_replace('0', '', $seed) . '012340567890') : ($seed . 'zZ' . strtoupper($seed));
 	$hash = '';
@@ -2401,7 +2401,6 @@ function curl_get_file_contents($URL){
     curl_setopt($c, CURLOPT_USERAGENT, 'Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1; SV1; .NET CLR 2.0.50727;http://www.thinksaas.cn)');
     curl_setopt($c, CURLOPT_URL, $URL);
     $contents = curl_exec($c);
-    curl_close($c);
     if ($contents) {return $contents;}
     else {return FALSE;}
 }
@@ -2444,8 +2443,6 @@ function sendDataByCurl($url,$data=array()){
     //执行并获取url地址的内容
     $output = curl_exec($ch);
     $errorCode = curl_errno($ch);
-    //释放curl句柄
-    curl_close($ch);
     if(0 !== $errorCode) {
         return false;
     }

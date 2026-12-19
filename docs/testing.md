@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-项目当前没有成熟的 PHPUnit 测试目录。核心修改应首先建立小型、可重复的回归测试。
+项目已有 PHPUnit 单元、集成和 HTTP smoke 测试，以及 Playwright 浏览器 smoke 测试；目前仍是基础回归套件，尚未完整覆盖所有业务流程和权限边界。核心修改应补充小型、可重复的针对性回归测试。
 
 ## 推荐目录
 
@@ -181,11 +181,13 @@ CI 应先准备独立数据库和测试配置，再启动 PHP 内置服务器，
 - 推送代码到任意分支
 - 创建或更新 Pull Request
 
-CI 使用 PHP 7.4、8.0 和 8.1 分别执行：
+CI 使用 PHP 8.1 和 8.5 分别执行：
 
-1. `composer validate --no-check-publish`
-2. `composer install --prefer-dist --no-interaction --no-progress`
-3. `composer test`
+1. Composer 配置校验和依赖安装
+2. PHP 语法检查、PHPStan 静态分析和 PHPCS 代码风格检查
+3. Composer 依赖安全审计和 PHPUnit 测试
+
+另有独立的 Playwright 浏览器 smoke job，使用 PHP 8.1、MySQL 和 Chromium。
 
 Pull Request 合并前应确认对应 CI 检查全部通过。
 

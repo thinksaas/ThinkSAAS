@@ -181,7 +181,7 @@ switch($ts){
 		}while($active);
 		foreach($urls as $i=>$url){
 			curl_multi_remove_handle($mh,$conn[$i]);
-			curl_close($conn[$i]);
+			unset($conn[$i]);
 			fclose($fp[$i]);
 		}
 		curl_multi_close($mh);
