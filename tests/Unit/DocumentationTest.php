@@ -24,7 +24,8 @@ final class DocumentationTest extends TestCase
         $root = dirname(__DIR__, 2);
         $cliDocument = file_get_contents($root . '/docs/cli.md');
 
-        foreach (array('help', 'doctor', 'cache:clear', 'app:create', 'db:status', 'test', 'serve') as $command) {
+        $commands = array('help', 'doctor', 'cache:clear', 'app:create', 'db:status', 'release', 'test', 'serve');
+        foreach ($commands as $command) {
             $this->assertStringContainsString($command, $cliDocument);
         }
     }

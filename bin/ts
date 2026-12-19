@@ -136,6 +136,181 @@ function tsCliVersion($root)
     return 'unknown';
 }
 
+function tsCliBuildRelease($root, $outputDirectory, $jsonMode)
+{
+    if ($jsonMode) {
+        tsCliFail('release 命令暂不支持 --json。', false);
+    }
+
+    if (!class_exists('ZipArchive')) {
+        tsCliFail('生成 ZIP 需要启用 PHP zip 扩展。', false);
+    }
+
+    $version = tsCliVersion($root);
+    if (!preg_match('/^[A-Za-z0-9._-]+$/', $version)) {
+        tsCliFail('项目版本号无效：' . $version, false);
+    }
+
+    if ($outputDirectory === null || $outputDirectory === '') {
+        $outputDirectory = 'dist';
+    }
+
+    if (
+        $outputDirectory[0] !== '/' &&
+        $outputDirectory[0] !== '\\' &&
+        !preg_match('/^[A-Za-z]:[\\\\\/]/', $outputDirectory)
+    ) {
+        $outputDirectory = $root . DIRECTORY_SEPARATOR . $outputDirectory;
+    }
+
+    if (!is_dir($outputDirectory) && !@mkdir($outputDirectory, 0777, true) && !is_dir($outputDirectory)) {
+        tsCliFail('无法创建 Release 输出目录：' . $outputDirectory, false);
+    }
+
+    exec('git -C ' . escapeshellarg($root) . ' ls-files', $trackedFiles, $gitExitCode);
+    if ($gitExitCode !== 0 || count($trackedFiles) === 0) {
+        tsCliFail('无法获取 Git 跟踪文件；请在 ThinkSAAS Git 仓库中执行 release。', false);
+    }
+
+    $stage = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'thinksaas-release-' . str_replace('.', '', uniqid('', true));
+    if (!@mkdir($stage, 0777, true)) {
+        tsCliFail('无法创建 Release 临时目录：' . $stage, false);
+    }
+
+    $archivePath = $outputDirectory . DIRECTORY_SEPARATOR . 'ThinkSAAS-v' . $version . '.zip';
+    $errorMessage = null;
+
+    try {
+        $excludedDirectories = array(
+            '.git', '.github', '.idea', '.vscode', 'node_modules', 'vendor', 'tests',
+            'dist', 'target', 'test-results', 'playwright-report', 'coverage',
+        );
+        $excludedFiles = array(
+            '.gitignore', 'package.json', 'package-lock.json', 'phpunit.xml',
+            'phpcs.xml', 'phpstan.neon', 'playwright.config.js',
+        );
+
+        foreach ($trackedFiles as $relativePath) {
+            $relativePath = str_replace('\\', '/', $relativePath);
+            $parts = explode('/', $relativePath);
+            if (in_array($parts[0], $excludedDirectories, true)) {
+                continue;
+            }
+
+            if (in_array(basename($relativePath), $excludedFiles, true)) {
+                continue;
+            }
+
+            if (
+                in_array($parts[0], array('cache', 'data', 'tslogs'), true) &&
+                count($parts) > 1 &&
+                basename($relativePath) !== 'index.php'
+            ) {
+                continue;
+            }
+
+            $source = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+            if (!is_file($source) || is_link($source)) {
+                continue;
+            }
+
+            $destination = $stage . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+            $destinationDirectory = dirname($destination);
+            if (!is_dir($destinationDirectory) && !@mkdir($destinationDirectory, 0777, true) && !is_dir($destinationDirectory)) {
+                throw new RuntimeException('无法创建临时目录：' . $destinationDirectory);
+            }
+
+            if (!copy($source, $destination)) {
+                throw new RuntimeException('无法复制 Release 文件：' . $relativePath);
+            }
+        }
+
+        $composerBinary = getenv('COMPOSER_BINARY');
+        if ($composerBinary === false || $composerBinary === '') {
+            $composerBinary = 'composer';
+            if (DIRECTORY_SEPARATOR === '\\') {
+                exec('where composer.bat', $composerPaths, $composerLookupExitCode);
+                if ($composerLookupExitCode === 0 && isset($composerPaths[0])) {
+                    $composerBinary = trim($composerPaths[0]);
+                }
+            }
+        }
+
+        $workingDirectory = getcwd();
+        if (!chdir($stage)) {
+            throw new RuntimeException('无法切换到 Release 临时目录。');
+        }
+
+        try {
+            passthru(
+                escapeshellarg($composerBinary) .
+                ' install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader',
+                $composerExitCode
+            );
+        } finally {
+            chdir($workingDirectory);
+        }
+
+        if ($composerExitCode !== 0) {
+            throw new RuntimeException('生产依赖安装失败，请检查 Composer 和网络后重试。');
+        }
+
+        $zip = new ZipArchive();
+        $zipResult = $zip->open($archivePath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        if ($zipResult !== true) {
+            throw new RuntimeException('无法创建 ZIP 文件：' . $archivePath);
+        }
+
+        $zipClosed = false;
+        try {
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($stage, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::LEAVES_ONLY
+            );
+
+            foreach ($iterator as $item) {
+                if (!$item->isFile()) {
+                    continue;
+                }
+
+                $relativePath = substr($item->getPathname(), strlen($stage) + 1);
+                $entryPath = 'ThinkSAAS-v' . $version . '/' .
+                    str_replace(DIRECTORY_SEPARATOR, '/', $relativePath);
+                if (!$zip->addFile($item->getPathname(), $entryPath)) {
+                    throw new RuntimeException('无法加入 ZIP 文件：' . $relativePath);
+                }
+            }
+
+            $closeSucceeded = $zip->close();
+            $zipClosed = true;
+            if (!$closeSucceeded) {
+                throw new RuntimeException('无法完成 ZIP 文件：' . $archivePath);
+            }
+        } finally {
+            if (!$zipClosed) {
+                $zip->close();
+            }
+        }
+    } catch (RuntimeException $error) {
+        $errorMessage = $error->getMessage();
+    } finally {
+        tsCliRemoveDirectoryContents($stage);
+        if (is_dir($stage)) {
+            @rmdir($stage);
+        }
+
+        if ($errorMessage !== null && is_file($archivePath)) {
+            @unlink($archivePath);
+        }
+    }
+
+    if ($errorMessage !== null) {
+        tsCliFail($errorMessage, false);
+    }
+
+    return $archivePath;
+}
+
 switch ($command) {
     case 'help':
     case '-h':
@@ -160,6 +335,7 @@ ThinkSAAS 极客命令行工具
   db:status [--json]           检查数据库连接状态
   db:migrate [status|up|rollback] [--target=version] [--json]
                                查看或执行数据库迁移
+  release [--output=dist]      生成包含生产依赖的版本 ZIP
   test [--json]                运行 PHPUnit
   serve [--host=127.0.0.1] [--port=8080]
                                启动 PHP 内置开发服务器
@@ -171,7 +347,7 @@ TEXT;
                 'commands' => array(
                     'help', 'version', 'doctor', 'cache:clear', 'template:compile',
                     'app:list', 'app:create', 'plugin:list', 'plugin:create',
-                    'route:list', 'db:status', 'db:migrate', 'test', 'serve',
+                    'route:list', 'db:status', 'db:migrate', 'release', 'test', 'serve',
                 ),
             ));
         } else {
@@ -562,6 +738,11 @@ TEXT;
             passthru(escapeshellarg($phpunit) . ' --configuration ' . escapeshellarg($root . '/phpunit.xml'), $exitCode);
         }
         exit($exitCode);
+
+    case 'release':
+        $archivePath = tsCliBuildRelease($root, tsCliOption($arguments, '--output'), $jsonMode);
+        tsCliOut('Release package created: ' . $archivePath);
+        break;
 
     case 'serve':
         $host = tsCliOption($arguments, '--host');

@@ -103,6 +103,17 @@ php bin/ts test
 
 该命令封装 PHPUnit 配置，不会连接生产数据库。
 
+## 生成 Release 安装包
+
+```bash
+php bin/ts release
+php bin/ts release --output=dist
+```
+
+命令根据 `upgrade/version.php` 中的版本号生成 `dist/ThinkSAAS-v<版本号>.zip`，只打包 Git 已跟踪的项目文件；ZIP 内包含生产依赖，不包含 PHPUnit、测试代码、Node 开发依赖和本机数据库配置。构建需要 Git、Composer 和 PHP `zip` 扩展；Composer 安装生产依赖时需要可访问依赖源。构建失败时会返回非零退出码，不会保留不完整的 ZIP。
+
+正式发布前请先完成测试并提交代码，再执行 `php bin/ts release`。打包目录默认为 `dist/`，也可以通过 `--output` 指定其他目录。解压后按 [安装说明](../INSTALL.TXT) 配置 Web 服务器、数据库和目录写权限。
+
 ## 本地开发服务器
 
 ```bash
