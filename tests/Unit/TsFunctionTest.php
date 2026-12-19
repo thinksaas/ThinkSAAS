@@ -33,6 +33,17 @@ final class TsFunctionTest extends TestCase
         $this->assertSame(1, tsIntval('', 1));
     }
 
+    public function testJsonNegotiationHonorsExplicitFormatAndAcceptQuality(): void
+    {
+        $this->assertTrue(tsWantsJson('json', 'text/html'));
+        $this->assertFalse(tsWantsJson('html', 'application/json'));
+        $this->assertTrue(tsWantsJson(null, 'text/html, application/json;q=0.9'));
+        $this->assertTrue(tsWantsJson(null, 'application/problem+json'));
+        $this->assertFalse(tsWantsJson(null, 'application/json;q=0, text/html'));
+        $this->assertFalse(tsWantsJson(null, 'application/json;q=invalid'));
+        $this->assertFalse(tsWantsJson(null, '*/*'));
+    }
+
     public function testCutUtf8PreservesWholeUtf8Characters(): void
     {
         $this->assertSame('社区...', cututf8('社区系统测试', 0, 2));

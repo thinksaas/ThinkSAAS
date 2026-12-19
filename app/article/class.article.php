@@ -154,4 +154,39 @@ class article extends tsApp {
 
     }
 
+    /**
+     * 获取公开文章分页数据，供 SSR 页面和 API 共用。
+     *
+     * @param int $page
+     * @param int $limit
+     * @param int $cateid
+     * @param bool $pinTop
+     * @return array
+     */
+    public function getPublicArticlePage($page, $limit, $cateid = 0, $pinTop = false)
+    {
+        $page = (int)$page;
+        $limit = (int)$limit;
+        $cateid = (int)$cateid;
+
+        if ($page < 1 || $limit < 1 || $cateid < 0) {
+            throw new InvalidArgumentException('Article page and limit must be positive; category must be non-negative.');
+        }
+
+        $limit = min($limit, 50);
+        $conditions = array('isaudit' => '0');
+        if ($cateid > 0) {
+            $conditions['cateid'] = $cateid;
+        }
+
+        $sort = $pinTop ? 'istop desc,addtime desc' : 'addtime desc';
+        $fields = 'articleid,userid,cateid,title,gaiyao,score,path,photo,count_comment,count_love,count_view,istop,addtime,uptime';
+        $offset = ($page - 1) * $limit;
+
+        return array(
+            'list' => $this->findAll('article', $conditions, $sort, $fields, $offset . ',' . $limit),
+            'total' => (int)$this->findCount('article', $conditions),
+        );
+    }
+
 }

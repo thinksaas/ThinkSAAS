@@ -87,6 +87,26 @@ php bin/ts db:status --json
 
 该命令只读取 `data/config.inc.php` 和建立只读连接，不打印数据库密码，不执行 SQL。
 
+## 本机演示数据
+
+```powershell
+$env:THINKSAAS_ALLOW_DEMO_SEED = '1'
+php bin/ts db:seed --yes
+Remove-Item Env:\THINKSAAS_ALLOW_DEMO_SEED
+```
+
+`db:seed` 创建可重复使用的本机演示数据：5 个普通用户、2 个小组、8 篇文章、12 个帖子、30 条评论、2 个相册和 8 张相册图片，并生成文章/小组封面。重复运行会按稳定标识复用记录，不会清空表或删除其他数据；如果发现同名测试账号的密码与本机凭据不符，会停止而不会重置密码。业务表为 MyISAM，意外中断后可安全重跑补齐。
+
+为了避免误写，命令必须同时提供 `--yes`、将 `THINKSAAS_ALLOW_DEMO_SEED` 显式设为 `1`，且数据库主机必须是 `localhost`、`127.0.0.1` 或 `::1`。不要对生产站点运行。
+
+首次成功运行时会生成一组随机密码，供全部演示账号使用；完整账号和密码也会输出到终端。凭据保存在当前操作系统用户的应用配置目录（Windows 为 `%LOCALAPPDATA%\ThinkSAAS\test-seed\`），不写入项目仓库。账号均为普通用户，邮箱使用 `@example.test` 域名。`--json` 输出也包含密码，请妥善保管：
+
+```powershell
+$env:THINKSAAS_ALLOW_DEMO_SEED = '1'
+php bin/ts db:seed --yes --json
+Remove-Item Env:\THINKSAAS_ALLOW_DEMO_SEED
+```
+
 ## 数据库迁移
 
 ```bash

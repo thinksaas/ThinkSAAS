@@ -111,7 +111,19 @@ abstract class AppDatabaseTestCase extends TestCase
         $this->query('CREATE TABLE `' . $this->prefix . 'article` (
             `articleid` INT UNSIGNED NOT NULL AUTO_INCREMENT,
             `userid` INT UNSIGNED NOT NULL DEFAULT 0,
+            `cateid` INT NOT NULL DEFAULT 0,
             `title` VARCHAR(64) NOT NULL DEFAULT "",
+            `gaiyao` VARCHAR(128) NOT NULL DEFAULT "",
+            `score` INT NOT NULL DEFAULT 0,
+            `path` CHAR(32) NOT NULL DEFAULT "",
+            `photo` CHAR(32) NOT NULL DEFAULT "",
+            `istop` TINYINT(1) NOT NULL DEFAULT 0,
+            `isaudit` TINYINT(1) NOT NULL DEFAULT 0,
+            `count_comment` INT NOT NULL DEFAULT 0,
+            `count_love` INT NOT NULL DEFAULT 0,
+            `count_view` INT NOT NULL DEFAULT 0,
+            `addtime` DATETIME NOT NULL DEFAULT "1970-01-01 00:00:01",
+            `uptime` INT NOT NULL DEFAULT 0,
             PRIMARY KEY (`articleid`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 

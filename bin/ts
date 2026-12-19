@@ -35,7 +35,7 @@ function tsCliJson($status, $message, $data = array())
     ), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL;
 }
 
-function tsCliFail($message, $jsonMode)
+function tsCliFail($message, $jsonMode): never
 {
     if ($jsonMode) {
         tsCliJson(0, $message);
@@ -378,6 +378,7 @@ ThinkSAAS 极客命令行工具
   plugin:create <name> [--json] 创建公共插件骨架
   route:list [--json]          列出 APP 与 Action 路由文件
   db:status [--json]           检查数据库连接状态
+  db:seed --yes [--json]       向本机数据库注入可重复使用的演示数据
   db:migrate [status|up|rollback] [--target=version] [--json]
                                查看或执行数据库迁移
   release [--output=dist]      生成包含生产依赖的版本 ZIP
@@ -392,7 +393,7 @@ TEXT;
                 'commands' => array(
                     'help', 'version', 'doctor', 'cache:clear', 'template:compile',
                     'app:list', 'app:create', 'plugin:list', 'plugin:create',
-                    'route:list', 'db:status', 'db:migrate', 'release', 'test', 'serve',
+                    'route:list', 'db:status', 'db:seed', 'db:migrate', 'release', 'test', 'serve',
                 ),
             ));
         } else {
@@ -720,6 +721,75 @@ TEXT;
             }
         } catch (Throwable $error) {
             tsCliFail($error->getMessage(), $jsonMode);
+        }
+        break;
+
+    case 'db:seed':
+        if (!in_array('--yes', $arguments, true)) {
+            tsCliFail('db:seed 会写入测试数据，必须显式添加 --yes。', $jsonMode);
+        }
+        if (getenv('THINKSAAS_ALLOW_DEMO_SEED') !== '1') {
+            tsCliFail(
+                '为防止误操作，请先将 THINKSAAS_ALLOW_DEMO_SEED 设置为 1，再运行本机 seed 命令。',
+                $jsonMode
+            );
+        }
+
+        $config = tsCliReadConfig($root);
+        if (!$config) {
+            tsCliFail('数据库配置不存在：data/config.inc.php', $jsonMode);
+        }
+
+        $databaseHost = isset($config['host']) ? strtolower(trim($config['host'])) : '';
+        if (!in_array($databaseHost, array('localhost', '127.0.0.1', '::1'), true)) {
+            tsCliFail('db:seed 仅允许连接 localhost、127.0.0.1 或 ::1 数据库。', $jsonMode);
+        }
+
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $mysqli = @mysqli_connect(
+            $config['host'],
+            $config['user'],
+            $config['pwd'],
+            $config['name'],
+            isset($config['port']) ? intval($config['port']) : 3306
+        );
+        if (!$mysqli) {
+            tsCliFail('数据库连接失败：' . mysqli_connect_error(), $jsonMode);
+        }
+        if (!mysqli_set_charset($mysqli, 'utf8mb4')) {
+            $error = mysqli_error($mysqli);
+            mysqli_close($mysqli);
+            tsCliFail('无法设置数据库字符集 utf8mb4：' . $error, $jsonMode);
+        }
+
+        try {
+            require_once $root . '/thinksaas/CliDatabaseSeeder.php';
+            $seeder = new ThinkSAASCliDatabaseSeeder(
+                $mysqli,
+                isset($config['pre']) ? $config['pre'] : 'ts_',
+                $root,
+                $config['name']
+            );
+            $result = $seeder->seed();
+        } catch (Throwable $error) {
+            mysqli_close($mysqli);
+            tsCliFail($error->getMessage(), $jsonMode);
+        }
+        mysqli_close($mysqli);
+
+        if ($jsonMode) {
+            tsCliJson(1, '本机演示数据已就绪', $result);
+        } else {
+            tsCliOut('本机演示数据已就绪：' . $config['name']);
+            foreach ($result['counts'] as $name => $count) {
+                tsCliOut('  ' . $name . ': ' . $count);
+            }
+            tsCliOut('测试账号（统一密码）：');
+            foreach ($result['accounts'] as $account) {
+                tsCliOut('  ' . $account['username'] . ' <' . $account['email'] . '>');
+            }
+            tsCliOut('密码：' . $result['password']);
+            tsCliOut('本机凭据保存在当前 Windows 用户配置目录中，不会写入项目仓库。');
         }
         break;
 

@@ -20,6 +20,7 @@
 - [API 规范](api.md)
 - [数据模型](data-model.md)
 - [权限现状清单与目标矩阵](permissions.md)
+- [权限点目录（静态盘点版）](permission-catalog.md)
 
 ## 文档适用范围
 

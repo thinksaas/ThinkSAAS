@@ -2239,6 +2239,53 @@ function getJson($msg, $js = 1, $status = 1, $url = '', $data='',$isview=0) {
 }
 
 /**
+ * Determine whether a request explicitly prefers a JSON representation.
+ */
+function tsWantsJson($format = null, $accept = null) {
+    if (is_string($format)) {
+        $format = strtolower(trim($format));
+        if ($format === 'json') {
+            return true;
+        }
+        if ($format === 'html') {
+            return false;
+        }
+    }
+
+    if ($accept === null) {
+        $accept = isset($_SERVER['HTTP_ACCEPT']) ? $_SERVER['HTTP_ACCEPT'] : '';
+    }
+    if (!is_string($accept) || $accept === '') {
+        return false;
+    }
+
+    foreach (explode(',', $accept) as $mediaRange) {
+        $parts = explode(';', $mediaRange);
+        $mediaType = strtolower(trim(array_shift($parts)));
+        if ($mediaType !== 'application/json' && !preg_match('/^application\/[a-z0-9!#$&^_.+-]+\+json$/', $mediaType)) {
+            continue;
+        }
+
+        $quality = 1.0;
+        foreach ($parts as $parameter) {
+            if (preg_match('/^\s*q\s*=/i', $parameter)) {
+                if (preg_match('/^\s*q\s*=\s*([0-9.]+)\s*$/i', $parameter, $matches)) {
+                    $quality = (float)$matches[1];
+                } else {
+                    $quality = 0;
+                }
+                break;
+            }
+        }
+        if ($quality > 0 && $quality <= 1) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * 为项目上传绝对路径的图片（只针对图片）
  *
  * @param [type] $photourl

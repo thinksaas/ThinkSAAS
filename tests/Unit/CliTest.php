@@ -56,6 +56,7 @@ final class CliTest extends TestCase
 
         $this->assertSame(0, $result['exitCode']);
         $this->assertStringContainsString('ThinkSAAS 极客命令行工具', $result['stdout']);
+        $this->assertStringContainsString('db:seed --yes', $result['stdout']);
     }
 
     public function testJsonHelpReturnsValidJson(): void
@@ -67,6 +68,47 @@ final class CliTest extends TestCase
         $this->assertIsArray($data);
         $this->assertSame(1, $data['status']);
         $this->assertContains('doctor', $data['data']['commands']);
+        $this->assertContains('db:seed', $data['data']['commands']);
+    }
+
+    public function testDbSeedRequiresExplicitEnvironmentOptIn(): void
+    {
+        $previous = getenv('THINKSAAS_ALLOW_DEMO_SEED');
+        putenv('THINKSAAS_ALLOW_DEMO_SEED=0');
+        try {
+            $result = $this->runCli(array('db:seed', '--yes', '--json'));
+        } finally {
+            if ($previous === false) {
+                putenv('THINKSAAS_ALLOW_DEMO_SEED');
+            } else {
+                putenv('THINKSAAS_ALLOW_DEMO_SEED=' . $previous);
+            }
+        }
+
+        $this->assertSame(1, $result['exitCode']);
+        $data = json_decode($result['stdout'], true);
+        $this->assertSame(0, $data['status']);
+        $this->assertStringContainsString('THINKSAAS_ALLOW_DEMO_SEED', $data['message']);
+    }
+
+    public function testDbSeedRequiresConfirmationFlag(): void
+    {
+        $previous = getenv('THINKSAAS_ALLOW_DEMO_SEED');
+        putenv('THINKSAAS_ALLOW_DEMO_SEED=1');
+        try {
+            $result = $this->runCli(array('db:seed', '--json'));
+        } finally {
+            if ($previous === false) {
+                putenv('THINKSAAS_ALLOW_DEMO_SEED');
+            } else {
+                putenv('THINKSAAS_ALLOW_DEMO_SEED=' . $previous);
+            }
+        }
+
+        $this->assertSame(1, $result['exitCode']);
+        $data = json_decode($result['stdout'], true);
+        $this->assertSame(0, $data['status']);
+        $this->assertStringContainsString('--yes', $data['message']);
     }
 
     public function testAppListCommand(): void

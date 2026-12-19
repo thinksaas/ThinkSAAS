@@ -80,7 +80,7 @@ class demo extends tsApp
 }
 ```
 
-模型只负责数据读取、数据写入和属于该模块的计算。页面校验、重定向和模板选择应留在 Action。
+模型负责数据访问和属于该模块的计算。页面校验、重定向和模板选择留在 Action；发布资格、审核、资源归属和权限等跨 SSR/API 共用的业务规则，不应只存在于某一个 Action 分支。
 
 ## Action 实现
 
@@ -119,9 +119,25 @@ switch ($ts) {
 - 普通：`action/<ac>.php`
 - 后台：`action/admin.php` 根据 `mg` 加载 `action/admin/<mg>.php`
 - 个人中心：`action/my.php` 根据 `my` 加载 `action/my/<my>.php`
-- API：`action/api.php` 根据 `api` 加载 `action/api/<api>.php`
 
-后台入口必须保留管理用户检查。不要只在模板中隐藏后台按钮。
+后台入口必须保留管理用户检查。不要只在模板中隐藏后台按钮。旧式 `action/api.php` 分发器和 `action/api/` 子目录已移除，不要在新 APP 中重新创建。
+
+## SSR 与 Headless API 双模入口
+
+同一个业务 Action 可以显式协商 HTML/JSON 表示，同时调用同一 APP 业务方法与授权逻辑。文章首页实验使用 `index.php?app=article&ac=index` 输出 SSR HTML，使用 `&format=json` 输出 JSON。
+
+```text
+请求 ─> 双模 Action ─> 参数校验 ─> APP 共用业务方法 ─> 授权与资源范围检查 ─> 数据操作
+                                  ├─ HTML 表示 ─> 模板
+                                  └─ JSON 表示 ─> JSON 响应
+```
+
+- 优先将共用业务操作放在现有 `class.<app>.php` 的 APP 方法中；需要拆分时留在该 APP 内。不要在 HTML/JSON 分支里复制查询、发布/审核规则或授权逻辑。
+- `format=json` 和 `format=html` 是显式格式选择；没有 `format` 时，可按明确的 `Accept: application/json` 协商。认证头和 Ajax 标记不应隐式切换响应格式。
+- Action 负责解析并验证 HTTP 参数、识别请求主体、调用 APP 方法，再渲染模板或序列化响应。模板、重定向和 JSON 表示不放进共用业务方法。
+- 共用方法接收明确的主体和资源上下文，并在服务端确认资源归属、内容状态及小组范围；不能信任客户端传入的作者 ID 或权限结果。
+- SSR 与 API 的认证凭证可以不同，但应映射到同一用户主体并调用同一授权策略。浏览器 Session 写请求仍需 CSRF 防护。
+- 业务语义确实不同的接口不应挤进无关 Action；如需独立资源路由，应先设计统一路由机制，而不是恢复旧式 API 文件分发器。
 
 ## 端到端参考：文章发布
 
@@ -153,7 +169,9 @@ switch ($ts) {
 
 ## JSON 接口
 
-部分 Action 使用 `getJson()` 输出 JSON。该函数实际总是返回 `status`、`msg`、`data`、`url` 四个字段；纯 API Action 也可能直接调用 `json_encode()` 并使用自己的响应结构。新增接口要在接口文档中固定响应格式，不要假定所有现有 JSON 响应完全相同。
+部分 Action 使用 `getJson()` 输出 JSON。该函数实际总是返回 `status`、`msg`、`data`、`url` 四个字段。双模 Action 应使用 [API 规范](api.md) 定义的外层响应；新增接口要在接口文档中固定响应格式，不要假定所有现有 JSON 响应完全相同。
+
+对同时提供页面与客户端数据的同一业务操作，在同一个 Action 中协商表示：默认 HTML，`?format=json` 显式请求 JSON，`?format=html` 强制 HTML；未指定格式时可按明确的 `Accept: application/json` 或 `application/*+json` 选择 JSON。不要让 `X-Requested-With` 或 `Authorization` 隐式切换表示。双模 JSON 应使用 [API 规范](api.md) 的统一外层响应。
 
 `getJson()` 示例：
 

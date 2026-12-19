@@ -105,6 +105,31 @@ final class TsAppTest extends TestCase
         $this->assertStringContainsString('LIMIT 10,20', $this->db->queries[0]);
     }
 
+    public function testPublicArticlePageAppliesPublicFiltersAndCapsLimit(): void
+    {
+        $article = new article($this->db);
+
+        $page = $article->getPublicArticlePage(2, 80, 7, true);
+
+        $this->assertSame(array(), $page['list']);
+        $this->assertSame(3, $page['total']);
+        $this->assertStringContainsString("WHERE `isaudit` = '0' AND `cateid` = 7", $this->db->queries[0]);
+        $this->assertStringContainsString('ORDER BY istop desc,addtime desc', $this->db->queries[0]);
+        $this->assertStringContainsString('LIMIT 50,50', $this->db->queries[0]);
+        $this->assertStringContainsString("WHERE `isaudit` = '0' AND `cateid` = 7", $this->db->queries[1]);
+    }
+
+    public function testPublicArticlePageCanUseLatestFirstWithoutCategoryFilter(): void
+    {
+        $article = new article($this->db);
+
+        $article->getPublicArticlePage(2, 10);
+
+        $this->assertStringContainsString("WHERE `isaudit` = '0'", $this->db->queries[0]);
+        $this->assertStringContainsString('ORDER BY addtime desc', $this->db->queries[0]);
+        $this->assertStringContainsString('LIMIT 10,10', $this->db->queries[0]);
+    }
+
     public function testIncrFieldBuildsSafeNumericUpdate(): void
     {
         $this->app->incrField('demo', array('demoid' => 5), 'count_view', 1);
