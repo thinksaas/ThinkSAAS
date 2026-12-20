@@ -12,7 +12,7 @@ final class AppArticleIndexTest extends HttpFeatureTestCase
         $payload = json_decode($result['body'], true);
 
         $this->assertSame(200, $result['status']);
-        $this->assertIsArray($payload);
+        $this->assertIsArray($payload, substr($result['body'], 0, 500));
         $this->assertSame(0, $payload['code']);
         $this->assertTrue($payload['status']);
         $this->assertSame('Success', $payload['message']);
@@ -33,7 +33,7 @@ final class AppArticleIndexTest extends HttpFeatureTestCase
             array(CURLOPT_HTTPHEADER => array('Accept: application/json'))
         );
 
-        $this->assertIsArray(json_decode($acceptJson['body'], true));
+        $this->assertIsArray(json_decode($acceptJson['body'], true), substr($acceptJson['body'], 0, 500));
         $this->assertSame(200, $acceptJson['status']);
         $this->assertSame(200, $forceHtml['status']);
         $this->assertNull(json_decode($forceHtml['body'], true));
@@ -45,7 +45,7 @@ final class AppArticleIndexTest extends HttpFeatureTestCase
         $result = $this->request('/index.php?app=article&ac=index&format=xml');
         $payload = json_decode($result['body'], true);
 
-        $this->assertSame(406, $result['status']);
+        $this->assertSame(406, $result['status'], substr($result['body'], 0, 500));
         $this->assertIsArray($payload);
         $this->assertSame(406, $payload['code']);
         $this->assertFalse($payload['status']);

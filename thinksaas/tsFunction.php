@@ -1022,12 +1022,6 @@ function reurl() {
     );
 
 
-	$options = fileRead('data/system_options.php');
-
-	if ($options == '') {
-		$options = $tsMySqlCache -> get('system_options');
-	}
-
 	$scriptName = explode('index.php', $_SERVER['SCRIPT_NAME']);
 
 	//获取到网站目录
@@ -1035,6 +1029,12 @@ function reurl() {
 	//过滤掉网站目录剩下的就是URL部分
 
 	if (strpos($rurl, 'index.php?') === false  || strpos ( $rurl, '?openid=' ) == true  || strpos ( $rurl, '?from=' ) == true){
+
+		$options = fileRead('data/system_options.php');
+
+		if ($options == '') {
+			$options = $tsMySqlCache -> get('system_options');
+		}
 
 		if (preg_match('/index.php/i', $rurl)) {
 			$rurl = str_replace('index.php', '', $rurl);
