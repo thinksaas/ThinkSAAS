@@ -7,7 +7,7 @@ return array(
     'version' => '1.0',
     'desc' => '开启友情连接插件后，将在首页显示友情链接',
     'url' => 'http://www.thinksaas.cn',
-    'email' => 'thinksaas@qq.com',
+    'email' => 'thinksaas@gmail.com',
     'author' => 'qiniao',
     'author_url' => 'http://www.thinksaas.cn',
     'isedit'	=> '1',

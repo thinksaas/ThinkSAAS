@@ -4,7 +4,7 @@ defined('IN_TS') or die('Access Denied.');
  * ThinkSAAS core function
  * @copyright (c) ThinkSAAS All Rights Reserved
  * @code by qiniao
- * @Email:thinksaas@qq.com
+ * @Email:thinksaas@gmail.com
  * @TIME:2010-12-18
  */
 use Intervention\Image\ImageManagerStatic as Image;

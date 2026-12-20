@@ -7,7 +7,7 @@ return array(
     'version' => '1.0',
     'desc' => '首页推荐文章',
     'url' => 'https://www.thinksaas.cn',
-    'email' => 'thinksaas@qq.com',
+    'email' => 'thinksaas@gmail.com',
     'author' => 'qiniao',
     'author_url' => 'https://www.thinksaas.cn',
     'isedit'	=> '1',

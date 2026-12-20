@@ -5,7 +5,7 @@ return array (
     'version' => '1.2',
     'desc' => 'ImBox消息盒子',
     'url' => 'http://www.thinksaas.cn',
-    'email' => 'thinksaas@qq.com',
+    'email' => 'thinksaas@gmail.com',
     'author' => 'qiniao',
     'author_url' => 'http://www.thinksaas.cn',
     'isoption' => '1',

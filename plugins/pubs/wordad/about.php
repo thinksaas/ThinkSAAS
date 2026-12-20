@@ -5,8 +5,8 @@ return array(
     'version' => '1.0',
     'desc' => '通栏文字广告位',
     'url' => 'http://www.thinksaas.cn',
-    'email' => 'thinksaas@qq.com',
-    'author' => '邱君',
+    'email' => 'thinksaas@gmail.com',
+    'author' => 'qiniao',
     'author_url' => 'http://www.thinksaas.cn',
     'isedit'	=> '1',
 );

@@ -5,7 +5,7 @@ return array(
     'version' => '1.0',
     'desc' => '添加第三方统计代码，统计网站访问信息。',
     'url' => 'http://www.thinksaas.cn',
-    'email' => 'thinksaas@qq.com',
+    'email' => 'thinksaas@gmail.com',
     'author' => 'qiniao',
     'author_url' => 'http://www.thinksaas.cn',
     'isedit'	=> '1',

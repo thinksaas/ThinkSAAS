@@ -4,7 +4,7 @@
  * copyright (c) 2010-3000 ThinkSAAS All Rights Reserved
  * 官网：https://www.thinksaas.cn
  * 作者：qiniao
- * Email:thinksaas@qq.com
+ * Email:thinksaas@gmail.com
  * QQ:1078700473
  * 微信：thinksaas
  */

@@ -5,7 +5,7 @@ return array(
 	'version'	=> '1.2',
 	'desc'	=> '管理所有APP',
 	'url' => 'http://www.thinksaas.cn',
-	'email' => 'thinksaas@qq.com',
+	'email' => 'thinksaas@gmail.com',
 	'author' => 'qiniao',
 	'author_url' => 'http://www.thinksaas.cn',
 	'isoption'	=> '0',

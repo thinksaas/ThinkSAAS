@@ -5,7 +5,7 @@ return array(
 	'version'	=> '1.2',
 	'desc'	=> '小组，群组，BBS，社区讨论，创建小组，发表帖子',
 	'url' => 'http://www.thinksaas.cn',
-	'email' => 'thinksaas@qq.com',
+	'email' => 'thinksaas@gmail.com',
 	'author' => 'qiniao',
 	'author_url' => 'http://www.thinksaas.cn',
 	'isoption'	=> '1',

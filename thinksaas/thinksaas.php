@@ -2,7 +2,7 @@
 /**
  * @copyright (c) ThinkSAAS All Rights Reserved
  * @code by qiniao
- * @Email:thinksaas@qq.com
+ * @Email:thinksaas@gmail.com
  * @site:www.thinksaas.cn
  */
 defined('IN_TS') or die('Access Denied.');
