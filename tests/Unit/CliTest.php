@@ -89,6 +89,9 @@ final class CliTest extends TestCase
         $data = json_decode($result['stdout'], true);
         $this->assertSame(0, $data['status']);
         $this->assertStringContainsString('THINKSAAS_ALLOW_DEMO_SEED', $data['message']);
+        $this->assertStringContainsString("\$env:THINKSAAS_ALLOW_DEMO_SEED = '1'", $data['message']);
+        $this->assertStringContainsString('php bin/ts db:seed --yes', $data['message']);
+        $this->assertStringContainsString('Remove-Item Env:\\THINKSAAS_ALLOW_DEMO_SEED', $data['message']);
     }
 
     public function testDbSeedRequiresConfirmationFlag(): void

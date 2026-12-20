@@ -36,6 +36,9 @@ final class ThinkSAASCliDatabaseSeeder
             'comment',
             'photo_album',
             'photo',
+            'tag',
+            'tag_article_index',
+            'tag_topic_index',
         ));
 
         $userSpecs = $this->userSpecs();
@@ -59,6 +62,7 @@ final class ThinkSAASCliDatabaseSeeder
         $topicTypes = $this->seedTopicTypes($groups);
         $articles = $this->seedArticles($users, $articleCategories);
         $topics = $this->seedTopics($users, $groups, $topicTypes);
+        $tags = $this->seedTags($articles, $topics);
         $this->seedComments($users, $articles, $topics);
         $this->seedAlbumsAndPhotos($users);
         $this->refreshCounters($users, $groups, $articles, $topics, $groupCategories, $topicTypes);
@@ -72,6 +76,7 @@ final class ThinkSAASCliDatabaseSeeder
                 'comments' => 30,
                 'albums' => 2,
                 'photos' => 8,
+                'tags' => count($tags),
                 'local_images' => 18,
             ),
             'created' => $this->created,
@@ -288,7 +293,7 @@ final class ThinkSAASCliDatabaseSeeder
             $filename = 'group-' . $number . '.png';
             $owner = $users[$index - 1];
             $groupName = '测试数据-开发小组-' . $number;
-            $groups[] = $this->createIfMissing(
+            $groupid = $this->createIfMissing(
                 'group',
                 'groupid',
                 array('groupname' => $groupName),
@@ -310,6 +315,8 @@ final class ThinkSAASCliDatabaseSeeder
                 ),
                 'groups'
             );
+            $this->updateById('group', 'groupid', $groupid, array('isrecommend' => 1));
+            $groups[] = $groupid;
         }
 
         for ($groupIndex = 0; $groupIndex < count($groups); $groupIndex++) {
@@ -501,6 +508,64 @@ final class ThinkSAASCliDatabaseSeeder
         }
     }
 
+    private function seedTags(array $articles, array $topics)
+    {
+        $tagNames = array(
+            '测试数据-PHP',
+            '测试数据-开发',
+            '测试数据-社区',
+            '测试数据-ThinkSAAS',
+        );
+        $tagIds = array();
+
+        foreach ($tagNames as $tagName) {
+            $tagIds[] = $this->createIfMissing(
+                'tag',
+                'tagid',
+                array('tagname' => $tagName),
+                array(
+                    'tagname' => $tagName,
+                    'count_article' => 0,
+                    'count_topic' => 0,
+                    'isaudit' => 0,
+                    'uptime' => time(),
+                ),
+                'tags'
+            );
+        }
+
+        foreach ($articles as $index => $article) {
+            $tagid = $tagIds[$index % count($tagIds)];
+            $this->insertIfMissing(
+                'tag_article_index',
+                array('articleid' => $article['articleid'], 'tagid' => $tagid),
+                array('articleid' => $article['articleid'], 'tagid' => $tagid),
+                'tag_article_indexes'
+            );
+        }
+
+        foreach ($topics as $index => $topic) {
+            $tagid = $tagIds[$index % count($tagIds)];
+            $this->insertIfMissing(
+                'tag_topic_index',
+                array('topicid' => $topic['topicid'], 'tagid' => $tagid),
+                array('topicid' => $topic['topicid'], 'tagid' => $tagid),
+                'tag_topic_indexes'
+            );
+        }
+
+        foreach ($tagIds as $tagid) {
+            $this->updateById('tag', 'tagid', $tagid, array(
+                'count_article' => $this->countRows('tag_article_index', array('tagid' => $tagid)),
+                'count_topic' => $this->countRows('tag_topic_index', array('tagid' => $tagid)),
+                'isaudit' => 0,
+                'uptime' => time(),
+            ));
+        }
+
+        return $tagIds;
+    }
+
     private function seedAlbumsAndPhotos(array $users)
     {
         for ($albumNumber = 1; $albumNumber <= 2; $albumNumber++) {
@@ -524,6 +589,7 @@ final class ThinkSAASCliDatabaseSeeder
                 ),
                 'albums'
             );
+            $this->updateById('photo_album', 'albumid', $albumid, array('isrecommend' => 1));
 
             $firstPhoto = '';
             for ($offset = 1; $offset <= 4; $offset++) {

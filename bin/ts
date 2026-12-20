@@ -730,7 +730,11 @@ TEXT;
         }
         if (getenv('THINKSAAS_ALLOW_DEMO_SEED') !== '1') {
             tsCliFail(
-                '为防止误操作，请先将 THINKSAAS_ALLOW_DEMO_SEED 设置为 1，再运行本机 seed 命令。',
+                "为防止误操作，请先将 THINKSAAS_ALLOW_DEMO_SEED 设置为 1，再运行本机 seed 命令。\n\n"
+                . "PowerShell 中临时启用、运行并清除：\n"
+                . "\$env:THINKSAAS_ALLOW_DEMO_SEED = '1'\n"
+                . "php bin/ts db:seed --yes\n"
+                . "Remove-Item Env:\\THINKSAAS_ALLOW_DEMO_SEED",
                 $jsonMode
             );
         }
